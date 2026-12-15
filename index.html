@@ -64,6 +64,59 @@ footer{color:var(--soft);font-size:13px;text-align:center;margin-top:28px}
 #updbox{margin:16px 0 0;text-align:center}
 #upd{width:100%;padding:14px;border:0;border-radius:12px;background:var(--green);color:#16132B;font-weight:700;font-size:17px;font-family:Inter,sans-serif}
 #upd:disabled{opacity:.6}
+#status{margin:12px 0 0;padding:12px 14px;border-radius:12px;background:var(--card);border:2px solid var(--line);font-weight:600;text-align:center}
+#status.busy{border-color:var(--green);color:var(--green)}
+#status.good{border-color:#FFD23F;color:#FFD23F}
+#notif{margin-top:12px}
+#notif ol{padding-left:20px}
+#copy{padding:10px 14px;border-radius:10px;border:2px solid var(--green);background:none;color:var(--green);font-weight:700;font-size:15px}
+.card.banger{border-color:#FFD23F;box-shadow:0 0 0 2px #FFD23F55}
+.badge{display:inline-block;margin:10px 0 2px;padding:4px 10px;border-radius:6px;background:#FFD23F;color:#16132B;font-family:Silkscreen,monospace;font-size:15px;font-weight:700}
+.tabs{display:flex;gap:8px;margin:24px 0 12px}
+.tabs button{flex:1;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--soft);font-family:Silkscreen,monospace;font-size:15px}
+.tabs button.on{border-color:var(--green);color:var(--green)}
+.deck{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 6% 12px;margin:0 -16px;scrollbar-width:none;outline:none}
+.deck::-webkit-scrollbar{display:none}
+.tcard{flex:0 0 86%;max-width:440px;scroll-snap-align:center;background:#1E1A3A;border:4px solid #3A3470;border-radius:18px;padding:14px;box-shadow:0 6px 0 #0D0B1C;position:relative;overflow:hidden}
+.tcard.banger{border-color:#FFD23F;background:linear-gradient(115deg,#2A2244 0%,#3B2F1A 35%,#2A2244 50%,#1E3A2C 70%,#2A2244 100%);background-size:300% 300%;animation:foil 6s linear infinite}
+@keyframes foil{to{background-position:300% 0}}
+@media (prefers-reduced-motion:reduce){.tcard.banger{animation:none}}
+.tc-head{display:flex;align-items:center;gap:10px}
+.tc-rank{font-family:Silkscreen,monospace;font-size:22px;color:var(--green)}
+.tc-total{margin-left:auto;font-family:Silkscreen,monospace;font-size:30px;color:var(--green);line-height:1}
+.tc-total small{font-size:13px;color:var(--soft)}
+.fav{width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:none;color:var(--soft);font-size:22px;line-height:1}
+.fav.on{color:#FFD23F;border-color:#FFD23F}
+.tc-art{margin:12px 0;padding:12px;border-radius:12px;background:#0A0816;border:2px solid #2F2A55;display:flex;gap:12px;align-items:center}
+.tc-art img{width:clamp(40px,12vw,56px);height:clamp(40px,12vw,56px);image-rendering:pixelated;flex:none}
+.tc-handle{font-weight:700;font-size:clamp(16px,4.6vw,19px);color:var(--ink);text-decoration:none;word-break:break-word}
+.tc-name{color:var(--soft);font-size:15px}
+.tc-verdict{color:var(--pink);font-weight:600;font-size:15px;margin:4px 0 8px}
+.st{padding:8px 0;border-top:1px dashed #3A3470}
+.st-top{display:flex;align-items:center;gap:10px}
+.st-k{width:78px;font-weight:700;font-size:15px}
+.pips{flex:1;display:grid;grid-template-columns:repeat(10,1fr);gap:3px}
+.pips i{height:10px;background:#ffffff1a}
+.pips i.f{background:var(--green)}
+.st.low .pips i.f{background:var(--pink)}
+.st-v{width:28px;text-align:right;font-family:Silkscreen,monospace;font-size:17px;color:var(--green)}
+.st.low .st-v{color:var(--pink)}
+.st-why{color:var(--soft);font-size:14px;margin-top:3px}
+.tc-when{color:var(--soft);font-size:13px;margin-top:8px}
+.nav{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:4px}
+.nav button{width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:24px;line-height:1}
+#dots{display:flex;gap:6px}
+#dots i{width:10px;height:10px;background:#ffffff33}
+#dots i.on{background:var(--green)}
+.empty{flex:0 0 86%;scroll-snap-align:center;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:24px;color:var(--soft);text-align:center}
+#boom{position:fixed;inset:0;z-index:40;background:#0A0816EE;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;animation:pop .35s ease-out}
+#boom h3{font-family:Silkscreen,monospace;font-size:clamp(34px,11vw,64px);line-height:1.05;margin:0;color:#FFD23F;text-shadow:4px 4px 0 var(--pink)}
+#boom p{font-size:18px;color:var(--ink);margin:16px 0 4px}
+#boom small{color:var(--soft);font-size:15px}
+#boom button{margin-top:28px;padding:14px 28px;border:0;border-radius:12px;background:#FFD23F;color:#16132B;font-weight:700;font-size:17px}
+@keyframes pop{from{transform:scale(.8);opacity:0}}
+@media (prefers-reduced-motion:reduce){#boom{animation:none}}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:60;image-rendering:pixelated}
 #updmsg{color:var(--soft);font-size:15px;margin-top:8px;min-height:22px}
 </style>
 </head>
@@ -96,8 +149,24 @@ The weakest score on each product is pink.
 </details>
 
 <div id="updbox"><button id="upd" type="button">Update now</button><div id="updmsg" role="status"></div></div>
-<h2 id="h">Top 5</h2>
-<div id="list"></div>
+<div id="status" class="hide" role="status"></div>
+<details id="notif"><summary>Get a notification when new results are in</summary>
+<ol>
+<li>Install the free <b>ntfy</b> app from the App Store (search "ntfy").</li>
+<li>Tap <b>Copy channel</b> below.</li>
+<li>In ntfy, tap <b>+</b>, paste it as the topic, keep the server as ntfy.sh, and tap <b>Subscribe</b>. Allow notifications when it asks.</li>
+</ol>
+<button id="copy" type="button">Copy channel</button> <span id="copymsg"></span>
+<p>The channel is private: it's only shown here after you unlock the app. Notifications say when research starts, when it's done, and if it found a banger.</p>
+</details>
+<div class="tabs" role="tablist">
+<button id="t-top" role="tab" aria-selected="true" class="on" type="button">Top 5</button>
+<button id="t-fav" role="tab" aria-selected="false" type="button">Favourites <span id="favn"></span></button>
+</div>
+<div class="deckwrap">
+<div id="list" class="deck" tabindex="0" aria-label="Product cards, swipe sideways"></div>
+<div class="nav"><button id="prev" type="button" aria-label="Previous card">‹</button><div id="dots"></div><button id="next" type="button" aria-label="Next card">›</button></div>
+</div>
 <footer id="foot"></footer>
 <button class="out" id="out" type="button">Lock this phone</button>
 </div>
@@ -105,31 +174,57 @@ The weakest score on each product is pink.
 <script>
 {
 const CRIT=["Wow","Real","Audience","Buyers","New","Viral"];
+const $=id=>document.getElementById(id),C=crypto.subtle;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const okUrl=u=>/^https:\/\/(www\.)?instagram\.com\//.test(u||"")?u:"";
 const okAcc=a=>/^[A-Za-z0-9._]{1,30}$/.test(a||"")?a:"";
 const num=v=>Number.isFinite(v)?Math.max(0,Math.min(10,Math.round(v))):0;
-function render(d){
-  const items=(Array.isArray(d.items)?d.items:[]).map(p=>({...p,s:CRIT.map((_,i)=>num((p.scores||[])[i]))}))
-    .filter(p=>p.s[1]>=5&&p.s[2]>=5&&p.s[3]>=5).map(p=>({...p,t:p.s.reduce((a,b)=>a+b,0)}))
-    .sort((a,b)=>b.t-a.t).slice(0,5);
-  const when=d.at?new Date(d.at):null;
-  document.getElementById("sum").textContent=`${num(d.passed)} passed all 6 · ${d.checked||0} accounts checked`;
-  document.getElementById("sub").textContent=when?"Research from "+when.toLocaleString(undefined,{weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"";
-  document.getElementById("list").innerHTML=items.length?items.map((p,n)=>{
-    const low=Math.min(...p.s),acc=okAcc(p.account),reel=okUrl(p.url),why=Array.isArray(p.why)?p.why:[];
-    return `<article class="card">
-<div class="top"><div class="rank">#${n+1}</div>
-<div class="who">${acc?`<a class="handle" href="https://www.instagram.com/${acc}/">@${esc(acc)}</a>`:`<span class="handle">${esc(p.account)}</span>`}
-<div class="name">${esc(p.name)}</div></div>
-<div class="total"><b>${p.t}</b><span>of 60</span></div></div>
-${p.verdict?`<div class="verdict">${esc(p.verdict)}</div>`:""}
-${CRIT.map((c,i)=>`<div class="crit${p.s[i]===low?" low":""}"><span class="k">${c}</span><span class="bar"><i style="width:${p.s[i]*10}%"></i></span><span class="v">${p.s[i]}</span><span class="why">${esc(why[i]||"")}</span></div>`).join("")}
+const prep=d=>(Array.isArray(d.items)?d.items:[]).map(p=>({...p,s:CRIT.map((_,i)=>num((p.scores||[])[i]))}))
+  .filter(p=>p.s[1]>=5&&p.s[2]>=5&&p.s[3]>=5).map(p=>({...p,t:p.s.reduce((a,b)=>a+b,0)})).sort((a,b)=>b.t-a.t);
+const isBanger=p=>p.s.every(v=>v>=7)&&p.s[4]===10;
+let favs={};try{favs=JSON.parse(localStorage.getItem("favs")||"{}")||{}}catch(e){favs={}}
+const saveFavs=()=>{try{localStorage.setItem("favs",JSON.stringify(favs))}catch(e){}};
+let tab="top",lastData=null;
+function card(p,rank){
+  const low=Math.min(...p.s),acc=okAcc(p.account),reel=okUrl(p.url),why=Array.isArray(p.why)?p.why:[],on=!!favs[p.account],b=isBanger(p);
+  return `<article class="tcard${b?" banger":""}" data-acc="${esc(p.account)}">
+<div class="tc-head"><span class="tc-rank">#${rank}</span><span class="tc-total">${p.t}<small>/60</small></span>
+<button class="fav${on?" on":""}" type="button" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} favourites: ${esc(p.account)}">${on?"★":"☆"}</button></div>
+<div class="tc-art"><img src="icon.png" alt=""><div>${acc?`<a class="tc-handle" href="https://www.instagram.com/${acc}/">@${esc(acc)}</a>`:`<span class="tc-handle">${esc(p.account)}</span>`}
+<div class="tc-name">${esc(p.name)}</div>${b?`<div class="badge">★ BANGER</div>`:""}</div></div>
+${p.verdict?`<div class="tc-verdict">${esc(p.verdict)}</div>`:""}
+${CRIT.map((c,i)=>`<div class="st${p.s[i]===low?" low":""}"><div class="st-top"><span class="st-k">${c}</span><span class="pips">${Array.from({length:10},(_,k)=>`<i${k<p.s[i]?' class="f"':""}></i>`).join("")}</span><span class="st-v">${p.s[i]}</span></div><div class="st-why">${esc(why[i]||"")}</div></div>`).join("")}
 <div class="links">${reel?`<a class="reel" href="${esc(reel)}">Watch the reel</a>`:""}${acc?`<a class="page" href="https://www.instagram.com/${acc}/">Instagram page</a>`:""}</div>
-</article>`}).join(""):`<div class="card">Nothing good enough today. The next run is tomorrow morning.</div>`;
-  document.getElementById("foot").textContent=d.headline||"";
+${p.when?`<div class="tc-when">Scores from ${esc(new Date(p.when).toLocaleDateString(undefined,{day:"numeric",month:"short"}))}</div>`:""}
+</article>`;
 }
-const $=id=>document.getElementById(id),C=crypto.subtle;
+function dots(){const deck=$("list"),n=deck.children.length,w=deck.children[0]?deck.children[0].getBoundingClientRect().width+14:1;
+  const i=Math.round(deck.scrollLeft/w);$("dots").innerHTML=Array.from({length:n},(_,k)=>`<i class="${k===i?"on":""}"></i>`).join("");}
+function go(step){const deck=$("list"),w=deck.children[0]?deck.children[0].getBoundingClientRect().width+14:0;deck.scrollBy({left:step*w,behavior:"smooth"});}
+function render(d){
+  if(d)lastData=d;d=lastData;if(!d)return;
+  const items=prep(d),when=d.at?new Date(d.at):null;
+  // keep saved favourites' scores fresh whenever they show up in new results
+  items.forEach(p=>{if(favs[p.account])favs[p.account]={...p,when:d.at};});saveFavs();
+  $("sum").textContent=`${items.filter(isBanger).length} passed all 6 · ${d.checked||0} accounts checked`;
+  $("sub").textContent=when?"Research from "+when.toLocaleString(undefined,{weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"";
+  const fl=Object.values(favs).map(p=>({...p,s:CRIT.map((_,i)=>num((p.s||p.scores||[])[i]))})).map(p=>({...p,t:p.s.reduce((a,b)=>a+b,0)})).sort((a,b)=>b.t-a.t);
+  $("favn").textContent=fl.length?`(${fl.length})`:"";
+  const show=tab==="top"?items.slice(0,5):fl;
+  $("list").innerHTML=show.length?show.map((p,i)=>card(p,i+1)).join(""):
+    `<div class="empty">${tab==="top"?"Nothing good enough today. The next run is tomorrow.":"No favourites yet. Tap ☆ on any card to save it here."}</div>`;
+  $("list").scrollLeft=0;dots();
+  $("foot").textContent=d.headline||"";
+}
+$("list").addEventListener("scroll",()=>dots(),{passive:true});
+$("list").addEventListener("keydown",e=>{if(e.key==="ArrowRight")go(1);if(e.key==="ArrowLeft")go(-1);});
+$("prev").addEventListener("click",()=>go(-1));$("next").addEventListener("click",()=>go(1));
+$("list").addEventListener("click",e=>{const b=e.target.closest(".fav");if(!b)return;
+  const acc=b.closest(".tcard").dataset.acc,src=(tab==="top"?prep(lastData):Object.values(favs)).find(p=>p.account===acc);
+  if(favs[acc])delete favs[acc];else if(src)favs[acc]={...src,when:lastData.at};saveFavs();
+  const x=$("list").scrollLeft;render();if(tab==="top")$("list").scrollLeft=x;dots();});
+function setTab(t){tab=t;["top","fav"].forEach(k=>{const el=$("t-"+k);el.classList.toggle("on",k===t);el.setAttribute("aria-selected",k===t);});render();}
+$("t-top").addEventListener("click",()=>setTab("top"));$("t-fav").addEventListener("click",()=>setTab("fav"));
 const u8=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
 let box=null;
 async function getBox(){if(!box){const r=await fetch("data.enc.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error("net");box=await r.json();}return box;}
@@ -140,18 +235,84 @@ async function open(pw){
   const plain=await C.decrypt({name:"AES-GCM",iv:u8(b.iv)},key,u8(b.ct));
   return JSON.parse(new TextDecoder().decode(plain));
 }
-let ping="";
+let ping="",news="",pass="",cur=null,asked=0;
+const hm=t=>new Date(t).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
+function stars(){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const cv=document.createElement("canvas");cv.id="fx";document.body.appendChild(cv);
+  const g=cv.getContext("2d"),W=cv.width=innerWidth,H=cv.height=innerHeight,cols=["#FFD23F","#7CF08A","#FF4D9D","#F2EBD9"],pick=()=>cols[Math.floor(Math.random()*4)];
+  // a burst from the middle, plus stars popping up all over the screen
+  const burst=Array.from({length:140},()=>({x:W/2,y:H*.45,vx:(Math.random()-.5)*18,vy:-4-Math.random()*16,s:3+Math.floor(Math.random()*4),c:pick()}));
+  const pops=Array.from({length:60},()=>({x:Math.random()*W,y:Math.random()*H,d:Math.random()*2200,s:4+Math.floor(Math.random()*5),c:pick()}));
+  const star=(x,y,z,c,a)=>{g.globalAlpha=a;g.fillStyle=c;g.fillRect(x-z/2,y-z*1.5,z,z*3);g.fillRect(x-z*1.5,y-z/2,z*3,z);};
+  const t0=performance.now(),END=3200;
+  (function f(t){const e=t-t0;g.clearRect(0,0,W,H);
+    for(const p of burst){p.x+=p.vx;p.y+=p.vy;p.vy+=.32;p.vx*=.99;star(p.x,p.y,p.s,p.c,Math.max(0,1-e/END));}
+    for(const p of pops){const k=(e-p.d)/700;if(k<0||k>1)continue;star(p.x,p.y,p.s*(k<.3?k/.3:1),p.c,k<.7?1:(1-k)/.3);}
+    e<END?requestAnimationFrame(f):cv.remove();})(t0);
+}
+function boom(list){
+  const el=document.createElement("div");el.id="boom";el.setAttribute("role","dialog");el.setAttribute("aria-label","Banger found");
+  const p=list[0];
+  el.innerHTML=`<h3>${list.length>1?list.length+" BANGERS<br>FOUND!":"BANGER<br>FOUND!"}</h3><p>@${esc(p.account)} · ${p.t}/60</p><small>${esc(p.name)} passed all 6 checks</small><button type="button">See the card</button>`;
+  document.body.appendChild(el);
+  const close=()=>{el.remove();setTab("top");const c=document.querySelector(`.tcard[data-acc="${CSS.escape(p.account)}"]`);
+    if(c){c.scrollIntoView({behavior:"smooth",block:"start",inline:"center"});}};
+  el.querySelector("button").addEventListener("click",close);el.querySelector("button").focus();
+  stars();setTimeout(stars,900);setTimeout(stars,1800);
+}
+function paint(d){
+  cur=d;render(d);
+  const bs=prep(d).slice(0,5).filter(isBanger);
+  if(bs.length){let seen="";try{seen=localStorage.getItem("seen")||""}catch(e){}
+    if(seen!==d.at){boom(bs);try{localStorage.setItem("seen",d.at)}catch(e){}}}
+}
+function setStatus(txt,cls){const el=$("status");el.textContent=txt;el.className=txt?cls||"":"hide";}
+async function reload(){box=null;const d=await open(pass);return d;}
+async function fresh(){
+  // coming back to the app: if newer results are online, show them (and the banger pop-up if there is one)
+  try{const d=await reload();if(d.at&&cur&&Date.parse(d.at)>Date.parse(cur.at||0))paint(d);}catch(e){}
+}
+async function poll(){
+  if(!news||document.hidden)return;
+  try{
+    const r=await fetch("https://ntfy.sh/"+encodeURIComponent(news)+"/json?poll=1&since=12h");if(!r.ok)return;
+    const ms=(await r.text()).split("\n").filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(m=>m&&m.event==="message");
+    const at=cur&&cur.at?Date.parse(cur.at):0;const m=ms[ms.length-1];
+    if(!m||m.time*1000<=at){if(asked)setStatus("Request sent. Waiting for your Mac to start the research…","busy");else setStatus("");return;}
+    const tags=m.tags||[];
+    if(tags.includes("mag")){asked=0;setStatus("Researching now… started "+hm(m.time*1000)+". New results in about an hour.","busy");return;}
+    if(tags.includes("warning")){asked=0;setStatus("The last research didn't finish. It will try again the next time your Mac is open.");return;}
+    if(tags.includes("white_check_mark")||tags.includes("star2")){
+      setStatus("Done! Loading the new results…","good");
+      const d=await reload();
+      if(d.at&&Date.parse(d.at)>at){asked=0;paint(d);const nb=(m.title||"").match(/(\d+) banger/);
+        setStatus(nb?"Done at "+hm(m.time*1000)+": "+nb[1]+(nb[1]==="1"?" banger":" bangers")+" found!":"Done at "+hm(m.time*1000)+": new results below.","good");}
+    }
+  }catch(e){}
+}
 $("upd").addEventListener("click",async()=>{
   if(!ping){$("updmsg").textContent="Update isn't set up yet. It will be after the next research run.";return;}
   $("upd").disabled=true;$("updmsg").textContent="Sending…";
   try{const r=await fetch("https://ntfy.sh/"+encodeURIComponent(ping),{method:"POST",body:"update"});if(!r.ok)throw 0;
-    $("updmsg").textContent="Request sent. Your Mac will start the research within 15 minutes (or when you next open it). New results take about an hour.";}
-  catch(e){$("updmsg").textContent="Couldn't send. Check your connection and try again.";$("upd").disabled=false;}
+    asked=1;$("updmsg").textContent="";setStatus("Request sent. Your Mac starts the research within 5 minutes, or as soon as you next open it.","busy");}
+  catch(e){$("updmsg").textContent="Couldn't send. Check your connection and try again.";}
+  $("upd").disabled=false;
 });
-function show(d){ping=typeof d.ping==="string"&&/^pr-[0-9a-f]{32}$/.test(d.ping)?d.ping:"";$("lock").classList.add("hide");$("app").classList.remove("hide");render(d);}
+$("copy").addEventListener("click",async()=>{
+  if(!news){$("copymsg").textContent="Not set up yet.";return;}
+  try{await navigator.clipboard.writeText(news);$("copymsg").textContent="Copied";}catch(e){$("copymsg").textContent=news;}
+});
+function show(d){
+  const ok=v=>typeof v==="string"&&/^pr-[0-9a-f]{32}$/.test(v)?v:"";
+  ping=ok(d.ping);news=ok(d.news);
+  $("lock").classList.add("hide");$("app").classList.remove("hide");paint(d);
+  if(!news)$("notif").classList.add("hide");
+  poll();setInterval(poll,20000);document.addEventListener("visibilitychange",()=>{if(!document.hidden){poll();fresh();}});
+}
 async function tryOpen(pw,keep){
   $("err").textContent="Unlocking…";
-  try{const d=await open(pw);$("err").textContent="";try{keep?localStorage.setItem("rp",pw):localStorage.removeItem("rp")}catch(e){}show(d);}
+  try{const d=await open(pw);pass=pw;$("err").textContent="";try{keep?localStorage.setItem("rp",pw):localStorage.removeItem("rp")}catch(e){}show(d);}
   catch(e){$("err").textContent=e.message==="net"?"Couldn't load the data. Check your connection.":"Wrong password.";}
 }
 $("lock").addEventListener("submit",e=>{e.preventDefault();tryOpen($("pw").value,$("keep").checked);});
