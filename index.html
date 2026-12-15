@@ -30,7 +30,7 @@ h2{font-family:Silkscreen,monospace;font-weight:700;font-size:20px;margin:28px 0
 .top{display:flex;gap:12px;align-items:flex-start}
 .rank{font-family:Silkscreen,monospace;font-size:28px;color:var(--green);line-height:1;padding-top:2px}
 .who{flex:1}
-.handle{font-weight:700;font-size:20px;color:var(--ink);text-decoration:none;word-break:break-word}
+.handle{font-weight:700;font-size:clamp(16px,4.6vw,20px);color:var(--ink);text-decoration:none;word-break:break-word}
 .name{color:var(--soft);font-size:15px}
 .total{text-align:right;font-family:Silkscreen,monospace;line-height:1}
 .total b{font-size:28px;color:var(--green);display:block}
@@ -80,9 +80,14 @@ footer{color:var(--soft);font-size:13px;text-align:center;margin-top:28px}
 .views button.on{border-color:var(--green);color:var(--green)}
 .deck.plain{display:block;overflow:visible;padding:0;margin:0}
 .deck.plain .card{position:relative}
-.card .fav{position:absolute;top:14px;right:14px}
+.card .fav{position:absolute;top:66px;right:14px}
 .card.banger{border-color:#FFD23F;box-shadow:0 0 0 2px #FFD23F55}
-.card .total{margin-right:54px}
+.card .total{min-width:44px}
+.tc-pic{display:block;margin:12px 0 0;border-radius:12px;overflow:hidden;border:3px solid #2F2A55;background:#0A0816;aspect-ratio:4/3}
+.tcard.banger .tc-pic{border-color:#FFD23F}
+.tc-pic img{width:100%;height:100%;object-fit:cover;object-position:center 35%;display:block}
+.rk{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}
+.thumb{width:52px;height:52px;border-radius:10px;object-fit:cover;flex:none;border:2px solid var(--line)}
 .deck{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 6% 12px;margin:0 -16px;scrollbar-width:none;outline:none}
 .deck::-webkit-scrollbar{display:none}
 .tcard{flex:0 0 86%;max-width:440px;scroll-snap-align:center;background:#1E1A3A;border:4px solid #3A3470;border-radius:18px;padding:14px;box-shadow:0 6px 0 #0D0B1C;position:relative;overflow:hidden}
@@ -197,12 +202,13 @@ const isBanger=p=>p.s.every(v=>v>=7)&&p.s[4]===10;
 let favs={};try{favs=JSON.parse(localStorage.getItem("favs")||"{}")||{}}catch(e){favs={}}
 const saveFavs=()=>{try{localStorage.setItem("favs",JSON.stringify(favs))}catch(e){}};
 let tab="top",lastData=null;
+const pic=p=>typeof p.img==="string"&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p.img)?p.img:"";
 function card(p,rank){
   const low=Math.min(...p.s),acc=okAcc(p.account),reel=okUrl(p.url),why=Array.isArray(p.why)?p.why:[],on=!!favs[p.account],b=isBanger(p);
   return `<article class="tcard${b?" banger":""}" data-acc="${esc(p.account)}">
 <div class="tc-head"><span class="tc-rank">#${rank}</span><span class="tc-total">${p.t}<small>/60</small></span>
 <button class="fav${on?" on":""}" type="button" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} favourites: ${esc(p.account)}">${on?"★":"☆"}</button></div>
-<div class="tc-art"><img src="icon.png" alt=""><div>${acc?`<a class="tc-handle" href="https://www.instagram.com/${acc}/">@${esc(acc)}</a>`:`<span class="tc-handle">${esc(p.account)}</span>`}
+${pic(p)?`<a class="tc-pic"${reel?` href="${esc(reel)}"`:""}><img src="${pic(p)}" alt="Product: ${esc(p.name)}"></a>`:""}<div class="tc-art">${pic(p)?"":`<img src="icon.png" alt="">`}<div>${acc?`<a class="tc-handle" href="https://www.instagram.com/${acc}/">@${esc(acc)}</a>`:`<span class="tc-handle">${esc(p.account)}</span>`}
 <div class="tc-name">${esc(p.name)}</div>${b?`<div class="badge">★ BANGER</div>`:""}</div></div>
 ${p.verdict?`<div class="tc-verdict">${esc(p.verdict)}</div>`:""}
 ${CRIT.map((c,i)=>`<div class="st${p.s[i]===low?" low":""}"><div class="st-top"><span class="st-k">${c}</span><span class="pips">${Array.from({length:10},(_,k)=>`<i${k<p.s[i]?' class="f"':""}></i>`).join("")}</span><span class="st-v">${p.s[i]}</span></div><div class="st-why">${esc(why[i]||"")}</div></div>`).join("")}
@@ -214,7 +220,7 @@ function row(p,rank){
   const low=Math.min(...p.s),acc=okAcc(p.account),reel=okUrl(p.url),why=Array.isArray(p.why)?p.why:[],on=!!favs[p.account],b=isBanger(p);
   return `<article class="card${b?" banger":""}" data-acc="${esc(p.account)}">
 <button class="fav${on?" on":""}" type="button" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} favourites: ${esc(p.account)}">${on?"★":"☆"}</button>
-<div class="top"><div class="rank">#${rank}</div>
+<div class="top"><div class="rk"><div class="rank">#${rank}</div>${pic(p)?`<img class="thumb" src="${pic(p)}" alt="Product: ${esc(p.name)}">`:""}</div>
 <div class="who">${acc?`<a class="handle" href="https://www.instagram.com/${acc}/">@${esc(acc)}</a>`:`<span class="handle">${esc(p.account)}</span>`}
 <div class="name">${esc(p.name)}</div></div>
 <div class="total"><b>${p.t}</b><span>of 60</span></div></div>
