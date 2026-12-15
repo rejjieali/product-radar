@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Product Radar</title>
+<meta name="claude:search" content="A pixel-art product research app that lists the day's top five dropshipping products found on Instagram Reels. Each product card shows its Instagram handle, a total score, and six criteria (wow, real, audience, buyers, new, viral) with a bar and the evidence behind each score. Dark night-purple retro game look with green and pink accents.">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Product Radar">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#16132B">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#16132B;--card:#221E3F;--line:#2F2A55;--ink:#F2EBD9;--soft:#C9C1D9;--green:#7CF08A;--pink:#FF4D9D}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(48px + env(safe-area-inset-bottom))}
+header{text-align:center;padding:8px 0 20px}
+header img{width:min(100%,460px);image-rendering:pixelated;display:block;margin:0 auto}
+.sum{font-family:Silkscreen,monospace;color:var(--green);font-size:15px;margin-top:10px}
+.sub{color:var(--soft);font-size:15px}
+h2{font-family:Silkscreen,monospace;font-weight:700;font-size:20px;margin:28px 0 12px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:16px;margin:0 0 16px}
+.top{display:flex;gap:12px;align-items:flex-start}
+.rank{font-family:Silkscreen,monospace;font-size:28px;color:var(--green);line-height:1;padding-top:2px}
+.who{flex:1}
+.handle{font-weight:700;font-size:20px;color:var(--ink);text-decoration:none;word-break:break-word}
+.name{color:var(--soft);font-size:15px}
+.total{text-align:right;font-family:Silkscreen,monospace;line-height:1}
+.total b{font-size:28px;color:var(--green);display:block}
+.total span{font-size:13px;color:var(--soft)}
+.verdict{margin:10px 0 4px;font-size:15px;color:var(--pink);font-weight:600}
+.crit{display:grid;grid-template-columns:84px 1fr 28px;gap:4px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.crit .k{font-weight:700;font-size:15px}
+.bar{height:10px;background:#ffffff1f;border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--green)}
+.low .bar i{background:var(--pink)}
+.crit .v{font-family:Silkscreen,monospace;font-size:17px;text-align:right;color:var(--green)}
+.low .v{color:var(--pink)}
+.crit .why{grid-column:1/-1;color:var(--soft);font-size:15px}
+.links{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.links a{flex:1 1 140px;text-align:center;padding:11px 12px;border-radius:10px;font-weight:700;text-decoration:none;font-size:15px}
+.links .reel{background:var(--green);color:#16132B}
+.links .page{border:2px solid var(--green);color:var(--green)}
+details{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px 16px;color:var(--soft);font-size:15px}
+summary{cursor:pointer;color:var(--ink);font-weight:700}
+details li{margin:6px 0}
+footer{color:var(--soft);font-size:13px;text-align:center;margin-top:28px}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+#lock{max-width:360px;margin:24px auto 0;text-align:center}
+#lock input{width:100%;font:20px Inter,sans-serif;padding:14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);text-align:center;letter-spacing:4px}
+#lock button{width:100%;margin-top:12px;padding:14px;border:0;border-radius:12px;background:var(--green);color:#16132B;font-weight:700;font-size:17px}
+#lock label{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:12px;color:var(--soft);font-size:15px}
+#err{color:var(--pink);min-height:24px;margin-top:10px;font-weight:600}
+.out{display:block;margin:20px auto 0;background:none;border:0;color:var(--soft);font-size:13px;text-decoration:underline}
+.hide{display:none}
+</style>
+</head>
+<body>
+<main>
+<header>
+<img src="logo.png" alt="Product Radar">
+<div class="sum" id="sum">Locked</div>
+<div class="sub" id="sub"></div>
+</header>
+<form id="lock" autocomplete="off">
+<input id="pw" type="password" inputmode="numeric" placeholder="Password" aria-label="Password" autofocus>
+<label><input id="keep" type="checkbox" checked> Remember on this phone</label>
+<button type="submit">Unlock</button>
+<div id="err" role="alert"></div>
+</form>
+<div id="app" class="hide">
+
+<details>
+<summary>How each score is worked out</summary>
+<ul>
+<li><b>Wow</b>: how eye-catching it is (my judgement).</li>
+<li><b>Real</b>: starts at 10, loses points for comments calling it fake, a scam or AI.</li>
+<li><b>Audience</b>: % of commenter names that look US, UK, Canada or Australia. 72% scores 7.</li>
+<li><b>Buyers</b>: % of comments that are the sales keyword or a buying question. 85% scores 9.</li>
+<li><b>New</b>: 10 if the first post was 3 weeks ago or less, minus 1 for every 3 days over.</li>
+<li><b>Viral</b>: % of posting days with a 100k+ reel. Capped at 5 with only 1–2 days of posts.</li>
+</ul>
+The weakest score on each product is pink.
+</details>
+
+<h2 id="h">Top 5</h2>
+<div id="list"></div>
+<footer id="foot"></footer>
+<button class="out" id="out" type="button">Lock this phone</button>
+</div>
+</main>
+<script>
+{
+const CRIT=["Wow","Real","Audience","Buyers","New","Viral"];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const okUrl=u=>/^https:\/\/(www\.)?instagram\.com\//.test(u||"")?u:"";
+const okAcc=a=>/^[A-Za-z0-9._]{1,30}$/.test(a||"")?a:"";
+const num=v=>Number.isFinite(v)?Math.max(0,Math.min(10,Math.round(v))):0;
+function render(d){
+  const items=(Array.isArray(d.items)?d.items:[]).map(p=>({...p,s:CRIT.map((_,i)=>num((p.scores||[])[i]))}))
+    .filter(p=>p.s[1]>=5&&p.s[2]>=5&&p.s[3]>=5).map(p=>({...p,t:p.s.reduce((a,b)=>a+b,0)}))
+    .sort((a,b)=>b.t-a.t).slice(0,5);
+  const when=d.at?new Date(d.at):null;
+  document.getElementById("sum").textContent=`${num(d.passed)} passed all 6 · ${d.checked||0} accounts checked`;
+  document.getElementById("sub").textContent=when?"Research from "+when.toLocaleString(undefined,{weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"";
+  document.getElementById("list").innerHTML=items.length?items.map((p,n)=>{
+    const low=Math.min(...p.s),acc=okAcc(p.account),reel=okUrl(p.url),why=Array.isArray(p.why)?p.why:[];
+    return `<article class="card">
+<div class="top"><div class="rank">#${n+1}</div>
+<div class="who">${acc?`<a class="handle" href="https://www.instagram.com/${acc}/">@${esc(acc)}</a>`:`<span class="handle">${esc(p.account)}</span>`}
+<div class="name">${esc(p.name)}</div></div>
+<div class="total"><b>${p.t}</b><span>of 60</span></div></div>
+${p.verdict?`<div class="verdict">${esc(p.verdict)}</div>`:""}
+${CRIT.map((c,i)=>`<div class="crit${p.s[i]===low?" low":""}"><span class="k">${c}</span><span class="bar"><i style="width:${p.s[i]*10}%"></i></span><span class="v">${p.s[i]}</span><span class="why">${esc(why[i]||"")}</span></div>`).join("")}
+<div class="links">${reel?`<a class="reel" href="${esc(reel)}">Watch the reel</a>`:""}${acc?`<a class="page" href="https://www.instagram.com/${acc}/">Instagram page</a>`:""}</div>
+</article>`}).join(""):`<div class="card">Nothing good enough today. The next run is tomorrow morning.</div>`;
+  document.getElementById("foot").textContent=d.headline||"";
+}
+const $=id=>document.getElementById(id),C=crypto.subtle;
+const u8=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
+let box=null;
+async function getBox(){if(!box){const r=await fetch("data.enc.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error("net");box=await r.json();}return box;}
+async function open(pw){
+  const b=await getBox();
+  const base=await C.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);
+  const key=await C.deriveKey({name:"PBKDF2",hash:"SHA-256",salt:u8(b.salt),iterations:b.iter},base,{name:"AES-GCM",length:256},false,["decrypt"]);
+  const plain=await C.decrypt({name:"AES-GCM",iv:u8(b.iv)},key,u8(b.ct));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+function show(d){$("lock").classList.add("hide");$("app").classList.remove("hide");render(d);}
+async function tryOpen(pw,keep){
+  $("err").textContent="Unlocking…";
+  try{const d=await open(pw);$("err").textContent="";try{keep?localStorage.setItem("rp",pw):localStorage.removeItem("rp")}catch(e){}show(d);}
+  catch(e){$("err").textContent=e.message==="net"?"Couldn't load the data. Check your connection.":"Wrong password.";}
+}
+$("lock").addEventListener("submit",e=>{e.preventDefault();tryOpen($("pw").value,$("keep").checked);});
+$("out").addEventListener("click",()=>{try{localStorage.removeItem("rp")}catch(e){}location.reload();});
+let saved=null;try{saved=localStorage.getItem("rp")}catch(e){}
+if(saved)tryOpen(saved,true);
+}
+</script>
+</body>
+</html>
