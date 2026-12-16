@@ -133,6 +133,8 @@ footer{color:var(--soft);font-size:13px;text-align:center;margin-top:28px}
 @keyframes pop{from{transform:scale(.8);opacity:0}}
 @media (prefers-reduced-motion:reduce){#boom{animation:none}}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:60;image-rendering:pixelated}
+#viasafari{display:block;margin-top:10px;padding:12px;border:2px solid var(--green);border-radius:12px;color:var(--green);font-weight:700;text-decoration:none}
+#viasafari.hide{display:none}
 #updmsg{color:var(--soft);font-size:15px;margin-top:8px;min-height:22px}
 </style>
 </head>
@@ -164,7 +166,7 @@ footer{color:var(--soft);font-size:13px;text-align:center;margin-top:28px}
 Pink marks what stops a product passing: any score under 7, or New under 10.
 </details>
 
-<div id="updbox"><button id="upd" type="button">Update now</button><div id="updmsg" role="status"></div></div>
+<div id="updbox"><button id="upd" type="button">Update now</button><div id="updmsg" role="status"></div><a id="viasafari" class="hide" target="_blank" rel="noopener">Send it from Safari instead</a></div>
 <div id="status" class="hide" role="status"></div>
 <details id="notif"><summary>Get a notification when new results are in</summary>
 <ol>
@@ -350,22 +352,33 @@ async function poll(){
     }
   }catch(e){}
 }
+// sends the request 3 ways in turn, as some phones block one way but not another
+const NT="https://ntfy.sh/",tmo=ms=>{const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal;};
+async function sendPing(){
+  try{const r=await fetch(NT+encodeURIComponent(ping),{method:"POST",body:"update",signal:tmo(15000)});if(r.ok)return true;}catch(e){}
+  try{await fetch(NT+encodeURIComponent(ping)+"/publish?message=update",{mode:"no-cors",cache:"no-store",signal:tmo(15000)});return true;}catch(e){}
+  return await new Promise(res=>{const i=new Image();i.onload=i.onerror=()=>res(true);setTimeout(()=>res(false),10000);i.src=NT+encodeURIComponent(ping)+"/publish?message=update&t="+Date.now();});
+}
+async function arrived(t0){
+  const c=await fetch(NT+encodeURIComponent(ping)+"/json?poll=1&since=5m",{cache:"no-store",signal:tmo(15000)});
+  return (await c.text()).split("\n").some(l=>{try{const m=JSON.parse(l);return m.event==="message"&&m.time*1000>=t0-60e3}catch(e){return false}});
+}
 $("upd").addEventListener("click",async()=>{
   if(!ping){$("updmsg").textContent="Update isn't set up yet. It will be after the next research run.";return;}
-  $("upd").disabled=true;$("updmsg").textContent="Sending…";
-  const t0=Date.now(),to=()=>{const c=new AbortController();setTimeout(()=>c.abort(),15000);return c.signal;};
-  try{
-    let r;try{r=await fetch("https://ntfy.sh/"+encodeURIComponent(ping),{method:"POST",body:"update",signal:to()});}
-    catch(e){throw new Error(e.name==="AbortError"?"no answer in 15 seconds":"no connection to the update channel");}
-    if(!r.ok)throw new Error("the update channel said "+r.status);
-    // read it back, so "received" is only shown when the request really is waiting for the Mac
-    const c=await fetch("https://ntfy.sh/"+encodeURIComponent(ping)+"/json?poll=1&since=5m",{cache:"no-store",signal:to()});
-    const got=(await c.text()).split("\n").some(l=>{try{const m=JSON.parse(l);return m.event==="message"&&m.time*1000>=t0-60e3}catch(e){return false}});
-    if(!got)throw new Error("it was sent but didn't arrive");
-    setAsked(t0);$("updmsg").textContent="";setStatus(waitMsg(),"busy");
-  }catch(e){$("updmsg").textContent="Couldn't send: "+(e.message||"unknown error")+". Try again.";}
+  $("upd").disabled=true;$("updmsg").textContent="Sending…";$("viasafari").classList.add("hide");
+  const t0=Date.now();
+  await sendPing();
+  let ok=null;try{ok=await arrived(t0);}catch(e){ok=null;}
+  if(ok){setAsked(t0);$("updmsg").textContent="";setStatus(waitMsg(),"busy");}
+  else{
+    $("updmsg").textContent=ok===null?"Couldn't send: this phone can't reach ntfy.sh, the service that passes the request to your Mac. A content blocker, VPN, Private Relay or this Wi-Fi may be blocking it. Try the button below, or switch between Wi-Fi and mobile data.":
+      "Couldn't send: the request didn't arrive. Try the button below.";
+    const v=$("viasafari");v.href=NT+encodeURIComponent(ping)+"/publish?message=update";v.classList.remove("hide");
+  }
   $("upd").disabled=false;
 });
+// after sending from Safari, coming back to the app checks it arrived
+$("viasafari").addEventListener("click",()=>{const t0=Date.now();setTimeout(async()=>{try{if(await arrived(t0)){setAsked(t0);$("updmsg").textContent="";$("viasafari").classList.add("hide");setStatus(waitMsg(),"busy");}}catch(e){}},4000);});
 $("copy").addEventListener("click",async()=>{
   if(!news){$("copymsg").textContent="Not set up yet.";return;}
   try{await navigator.clipboard.writeText(news);$("copymsg").textContent="Copied";}catch(e){$("copymsg").textContent=news;}
