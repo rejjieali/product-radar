@@ -288,7 +288,7 @@ async function open(pw){
   const plain=await C.decrypt({name:"AES-GCM",iv:u8(b.iv)},key,u8(b.ct));
   return JSON.parse(new TextDecoder().decode(plain));
 }
-let ping="",news="",pass="",cur=null,asked=0;
+let ping="",news="",pass="",cur=null;
 const hm=t=>new Date(t).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
 function stars(){
   if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
@@ -326,30 +326,44 @@ async function fresh(){
   // coming back to the app: if newer results are online, show them (and the banger pop-up if there is one)
   try{const d=await reload();if(d.at&&cur&&Date.parse(d.at)>Date.parse(cur.at||0))paint(d);}catch(e){}
 }
+// when Update now was pressed (ms), kept on the phone for 2 hours so closing the app doesn't lose it
+let asked=0;try{asked=+localStorage.getItem("asked")||0;if(Date.now()-asked>72e5)asked=0}catch(e){}
+const setAsked=t=>{asked=t;try{t?localStorage.setItem("asked",String(t)):localStorage.removeItem("asked")}catch(e){}};
+const waitMsg=()=>Date.now()-asked<6*60e3?"Request received. Your Mac starts the research within 5 minutes.":
+  "Your Mac hasn't picked up the request yet. It starts when the Mac is on and awake with the Claude app open.";
 async function poll(){
   if(!news||document.hidden)return;
   try{
-    const r=await fetch("https://ntfy.sh/"+encodeURIComponent(news)+"/json?poll=1&since=12h");if(!r.ok)return;
+    const r=await fetch("https://ntfy.sh/"+encodeURIComponent(news)+"/json?poll=1&since=12h",{cache:"no-store"});if(!r.ok)return;
     const ms=(await r.text()).split("\n").filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(m=>m&&m.event==="message");
     const at=cur&&cur.at?Date.parse(cur.at):0;const m=ms[ms.length-1];
-    if(!m||m.time*1000<=at){if(asked)setStatus("Request sent. Waiting for your Mac to start the research…","busy");else setStatus("");return;}
+    // only news newer than the results on screen, and newer than the last Update now press, counts
+    if(!m||m.time*1000<=Math.max(at,asked-60e3)){setStatus(asked?waitMsg():"",asked?"busy":"");return;}
     const tags=m.tags||[];
-    if(tags.includes("mag")){asked=0;setStatus("Researching now… started "+hm(m.time*1000)+". New results in about an hour.","busy");return;}
-    if(tags.includes("warning")){asked=0;setStatus("The last research didn't finish. It will try again the next time your Mac is open.");return;}
+    if(tags.includes("mag")){setStatus("Researching now… started "+hm(m.time*1000)+". New results in about an hour.","busy");return;}
+    if(tags.includes("warning")){setAsked(0);setStatus("The last research didn't finish. Press Update now to try again.");return;}
     if(tags.includes("white_check_mark")||tags.includes("star2")){
-      setStatus("Done! Loading the new results…","good");
       const d=await reload();
-      if(d.at&&Date.parse(d.at)>at){asked=0;paint(d);const nb=(m.title||"").match(/(\d+) banger/);
+      if(d.at&&Date.parse(d.at)>at){setAsked(0);paint(d);const nb=(m.title||"").match(/(\d+) banger/);
         setStatus(nb?"Done at "+hm(m.time*1000)+": "+nb[1]+(nb[1]==="1"?" banger":" bangers")+" found!":"Done at "+hm(m.time*1000)+": new results below.","good");}
+      else setStatus(asked?waitMsg():"",asked?"busy":"");
     }
   }catch(e){}
 }
 $("upd").addEventListener("click",async()=>{
   if(!ping){$("updmsg").textContent="Update isn't set up yet. It will be after the next research run.";return;}
   $("upd").disabled=true;$("updmsg").textContent="Sending…";
-  try{const r=await fetch("https://ntfy.sh/"+encodeURIComponent(ping),{method:"POST",body:"update"});if(!r.ok)throw 0;
-    asked=1;$("updmsg").textContent="";setStatus("Request sent. Your Mac starts the research within 5 minutes, or as soon as you next open it.","busy");}
-  catch(e){$("updmsg").textContent="Couldn't send. Check your connection and try again.";}
+  const t0=Date.now(),to=()=>{const c=new AbortController();setTimeout(()=>c.abort(),15000);return c.signal;};
+  try{
+    let r;try{r=await fetch("https://ntfy.sh/"+encodeURIComponent(ping),{method:"POST",body:"update",signal:to()});}
+    catch(e){throw new Error(e.name==="AbortError"?"no answer in 15 seconds":"no connection to the update channel");}
+    if(!r.ok)throw new Error("the update channel said "+r.status);
+    // read it back, so "received" is only shown when the request really is waiting for the Mac
+    const c=await fetch("https://ntfy.sh/"+encodeURIComponent(ping)+"/json?poll=1&since=5m",{cache:"no-store",signal:to()});
+    const got=(await c.text()).split("\n").some(l=>{try{const m=JSON.parse(l);return m.event==="message"&&m.time*1000>=t0-60e3}catch(e){return false}});
+    if(!got)throw new Error("it was sent but didn't arrive");
+    setAsked(t0);$("updmsg").textContent="";setStatus(waitMsg(),"busy");
+  }catch(e){$("updmsg").textContent="Couldn't send: "+(e.message||"unknown error")+". Try again.";}
   $("upd").disabled=false;
 });
 $("copy").addEventListener("click",async()=>{
