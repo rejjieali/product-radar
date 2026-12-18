@@ -352,16 +352,19 @@ async function poll(){
     }
   }catch(e){}
 }
-// sends the request 3 ways in turn, as some phones block one way but not another
-const NT="https://ntfy.sh/",tmo=ms=>{const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal;};
+// ntfy.sh refuses sends from web pages (403 "blocked"), so the request goes through ntfy.envs.net, with ntfy.mzte.de as backup.
+// The Mac checks both. (News still comes from ntfy.sh: reading from it works.)
+const RELAYS=["https://ntfy.envs.net/","https://ntfy.mzte.de/"],tmo=ms=>{const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal;};
 async function sendPing(){
-  try{const r=await fetch(NT+encodeURIComponent(ping),{method:"POST",body:"update",signal:tmo(15000)});if(r.ok)return true;}catch(e){}
-  try{await fetch(NT+encodeURIComponent(ping)+"/publish?message=update",{mode:"no-cors",cache:"no-store",signal:tmo(15000)});return true;}catch(e){}
-  return await new Promise(res=>{const i=new Image();i.onload=i.onerror=()=>res(true);setTimeout(()=>res(false),10000);i.src=NT+encodeURIComponent(ping)+"/publish?message=update&t="+Date.now();});
+  for(const R of RELAYS){try{const r=await fetch(R+encodeURIComponent(ping),{method:"POST",body:"update",signal:tmo(12000)});if(r.ok)return true;}catch(e){}}
+  return false;
 }
 async function arrived(t0){
-  const c=await fetch(NT+encodeURIComponent(ping)+"/json?poll=1&since=5m",{cache:"no-store",signal:tmo(15000)});
-  return (await c.text()).split("\n").some(l=>{try{const m=JSON.parse(l);return m.event==="message"&&m.time*1000>=t0-60e3}catch(e){return false}});
+  let reached=false;
+  for(const R of RELAYS){try{const c=await fetch(R+encodeURIComponent(ping)+"/json?poll=1&since=5m",{cache:"no-store",signal:tmo(12000)});reached=true;
+    if((await c.text()).split("\n").some(l=>{try{const m=JSON.parse(l);return m.event==="message"&&m.time*1000>=t0-60e3}catch(e){return false}}))return true;}catch(e){}}
+  if(!reached)throw new Error("net");
+  return false;
 }
 $("upd").addEventListener("click",async()=>{
   if(!ping){$("updmsg").textContent="Update isn't set up yet. It will be after the next research run.";return;}
@@ -371,9 +374,9 @@ $("upd").addEventListener("click",async()=>{
   let ok=null;try{ok=await arrived(t0);}catch(e){ok=null;}
   if(ok){setAsked(t0);$("updmsg").textContent="";setStatus(waitMsg(),"busy");}
   else{
-    $("updmsg").textContent=ok===null?"Couldn't send: this phone can't reach ntfy.sh, the service that passes the request to your Mac. A content blocker, VPN, Private Relay or this Wi-Fi may be blocking it. Try the button below, or switch between Wi-Fi and mobile data.":
+    $("updmsg").textContent=ok===null?"Couldn't send: this phone can't reach the service that passes the request to your Mac. A content blocker, VPN, Private Relay or this Wi-Fi may be blocking it. Try the button below, or switch between Wi-Fi and mobile data.":
       "Couldn't send: the request didn't arrive. Try the button below.";
-    const v=$("viasafari");v.href=NT+encodeURIComponent(ping)+"/publish?message=update";v.classList.remove("hide");
+    const v=$("viasafari");v.href=RELAYS[0]+encodeURIComponent(ping)+"/publish?message=update";v.classList.remove("hide");
   }
   $("upd").disabled=false;
 });
