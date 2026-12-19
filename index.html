@@ -38,7 +38,7 @@ h2{font-family:Silkscreen,monospace;font-weight:700;font-size:20px;margin:28px 0
 .total b{font-size:28px;color:var(--green);display:block}
 .total span{font-size:13px;color:var(--soft)}
 .verdict{margin:10px 0 4px;font-size:15px;color:var(--pink);font-weight:600}
-.crit{display:grid;grid-template-columns:84px 1fr 28px;gap:4px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.crit{display:grid;grid-template-columns:84px 1fr 34px 28px;gap:4px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .crit .k{font-weight:700;font-size:15px}
 .bar{height:10px;background:#ffffff1f;border-radius:2px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--green)}
@@ -118,6 +118,13 @@ footer{color:var(--soft);font-size:13px;text-align:center;margin-top:28px}
 .st-v{width:28px;text-align:right;font-family:Silkscreen,monospace;font-size:17px;color:var(--green)}
 .st.low .st-v{color:var(--pink)}
 .st-why{color:var(--soft);font-size:14px;margin-top:3px}
+.d,.st-d{font-family:Silkscreen,monospace;font-size:13px;text-align:right;color:var(--soft);white-space:nowrap}
+.st-d{width:34px;flex:none}
+.d.up,.st-d.up{color:var(--green)}.d.dn,.st-d.dn{color:var(--pink)}
+.trend{margin:6px 0 4px;padding:8px 10px;border-radius:10px;border:2px solid var(--line);font-size:15px;font-weight:600;color:var(--soft)}
+.trend.up{border-color:#7CF08A66;color:var(--green)}.trend.dn{border-color:#FF4D9D66;color:var(--pink)}
+.trend .rv{font-weight:400;color:var(--soft);white-space:nowrap}.trend .rv b.up{color:var(--pink)}.trend .rv b.dn{color:var(--green)}
+.trend small{display:block;font-weight:400;font-size:13px;color:var(--soft);margin-top:2px}
 .tc-when{color:var(--soft);font-size:13px;margin-top:8px}
 .nav{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:4px}
 .nav button{width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:24px;line-height:1}
@@ -213,22 +220,39 @@ let favs={};try{favs=JSON.parse(localStorage.getItem("favs")||"{}")||{}}catch(e)
 const saveFavs=()=>{try{localStorage.setItem("favs",JSON.stringify(favs))}catch(e){}};
 let tab="top",lastData=null;
 const pic=p=>typeof p.img==="string"&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p.img)?p.img:"";
+// rising or falling: this product's latest scores against the time before (from the record of every check)
+const sum=a=>CRIT.reduce((t,_,i)=>t+num((a||[])[i]),0);
+function trend(p){
+  const arc=(lastData&&Array.isArray(lastData.archive)?lastData.archive:[]).find(q=>q&&q.account===p.account);
+  const h=(arc&&Array.isArray(arc.history)?arc.history:Array.isArray(p.history)?p.history:[]).filter(e=>e&&Array.isArray(e.scores)&&e.at);
+  const none={html:"",d:CRIT.map(()=>0)};
+  if(!h.length)return none;
+  const b=h[h.length-1],a=h[h.length-2],rb=Number.isFinite(b.rivals)?b.rivals:null,ra=a&&Number.isFinite(a.rivals)?a.rivals:null;
+  const when=`${b.kind==="recheck"?"Re-checked":"Checked"} ${day(b.at)}`;
+  const past=h.length>2?`<small>Score history: ${h.slice(-5).map(e=>esc(day(e.at))+" "+sum(e.scores)).join(" · ")}</small>`:"";
+  if(b.gone)return{html:`<div class="trend dn">▼ Page or reel gone · ${when}${past}</div>`,d:none.d};
+  if(!a)return{html:`<div class="trend">First check ${esc(day(b.at))}${rb!==null?` <span class="rv">· ${rb} rivals</span>`:""}<small>The next re-check shows if it's rising or falling.</small></div>`,d:none.d};
+  const ta=sum(a.scores),tb=sum(b.scores),df=tb-ta,cls=df>=2?"up":df<=-2?"dn":"";
+  const lab=df>=2?"▲ Rising":df<=-2?"▼ Falling":"● Steady";
+  const rv=rb!==null&&ra!==null?` <span class="rv">· rivals ${ra} → <b class="${rb>ra?"up":rb<ra?"dn":""}">${rb}</b></span>`:rb!==null?` <span class="rv">· ${rb} rivals</span>`:"";
+  return{html:`<div class="trend ${cls}">${lab}: ${ta} → ${tb} since ${esc(day(a.at))}${rv}<small>${esc(when)}</small>${past}</div>`,d:CRIT.map((_,i)=>num(b.scores[i])-num(a.scores[i]))};
+}
 function card(p,rank){
-  const low=Math.min(...p.s),acc=okAcc(p.account),reel=okUrl(p.url),why=Array.isArray(p.why)?p.why:[],on=!!favs[p.account],b=isBanger(p);
+  const low=Math.min(...p.s),acc=okAcc(p.account),reel=okUrl(p.url),why=Array.isArray(p.why)?p.why:[],on=!!favs[p.account],b=isBanger(p),tr=trend(p);
   return `<article class="tcard${b?" banger":""}" data-acc="${esc(p.account)}">
 <div class="tc-head"><span class="tc-rank">#${rank}</span><span class="tc-total">${p.t}<small>/60</small></span>
 <button class="fav${on?" on":""}" type="button" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} favourites: ${esc(p.account)}">${on?"★":"☆"}</button></div>
 ${pic(p)?`<a class="tc-pic"${reel?` href="${esc(reel)}"`:""}><img src="${pic(p)}" alt="Product: ${esc(p.name)}"></a>`:""}<div class="tc-art">${pic(p)?"":`<img src="icon.png" alt="">`}<div>${acc?`<a class="tc-handle" href="https://www.instagram.com/${acc}/">@${esc(acc)}</a>`:`<span class="tc-handle">${esc(p.account)}</span>`}
 <div class="tc-name">${esc(p.name)}</div>${b?`<div class="badge">★ BANGER</div>`:""}</div></div>
-${p.verdict?`<div class="tc-verdict${b?" ok":""}">${esc(p.verdict)}</div>`:""}
-${CRIT.map((c,i)=>`<div class="st${p.s[i]<(i===4?10:7)?" low":""}"><div class="st-top"><span class="st-k">${c}</span><span class="pips">${Array.from({length:10},(_,k)=>`<i${k<p.s[i]?' class="f"':""}></i>`).join("")}</span><span class="st-v">${p.s[i]}</span></div><div class="st-why">${esc(why[i]||"")}</div></div>`).join("")}
+${p.verdict?`<div class="tc-verdict${b?" ok":""}">${esc(p.verdict)}</div>`:""}${tr.html}
+${CRIT.map((c,i)=>`<div class="st${p.s[i]<(i===4?10:7)?" low":""}"><div class="st-top"><span class="st-k">${c}</span><span class="pips">${Array.from({length:10},(_,k)=>`<i${k<p.s[i]?' class="f"':""}></i>`).join("")}</span><span class="${tr.d[i]>0?"st-d up":tr.d[i]<0?"st-d dn":"st-d"}">${tr.d[i]?(tr.d[i]>0?"▲":"▼")+Math.abs(tr.d[i]):""}</span><span class="st-v">${p.s[i]}</span></div><div class="st-why">${esc(why[i]||"")}</div></div>`).join("")}
 <div class="links">${reel?`<a class="reel" href="${esc(reel)}">Watch the reel</a>`:""}${acc?`<a class="page" href="https://www.instagram.com/${acc}/">Instagram page</a>`:""}</div>
 ${tab==="all"&&p.first?`<div class="tc-when">${found(p)}</div>`:p.when?`<div class="tc-when">Scores from ${esc(new Date(p.when).toLocaleDateString(undefined,{day:"numeric",month:"short"}))}</div>`:""}
 </article>`;
 }
 const found=p=>esc(`Found ${day(p.first)}${p.last&&p.last!==p.first?` · scores from ${day(p.last)}`:""} · in ${p.seen||1} check${(p.seen||1)>1?"s":""}`);
 function row(p,rank){
-  const low=Math.min(...p.s),acc=okAcc(p.account),reel=okUrl(p.url),why=Array.isArray(p.why)?p.why:[],on=!!favs[p.account],b=isBanger(p);
+  const low=Math.min(...p.s),acc=okAcc(p.account),reel=okUrl(p.url),why=Array.isArray(p.why)?p.why:[],on=!!favs[p.account],b=isBanger(p),tr=trend(p);
   return `<article class="card${b?" banger":""}" data-acc="${esc(p.account)}">
 <button class="fav${on?" on":""}" type="button" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} favourites: ${esc(p.account)}">${on?"★":"☆"}</button>
 <div class="top"><div class="rk"><div class="rank">#${rank}</div>${pic(p)?`<img class="thumb" src="${pic(p)}" alt="Product: ${esc(p.name)}">`:""}</div>
@@ -236,8 +260,8 @@ function row(p,rank){
 <div class="name">${esc(p.name)}</div></div>
 <div class="total"><b>${p.t}</b><span>of 60</span></div></div>
 ${b?`<div class="badge">★ BANGER</div>`:""}
-${p.verdict?`<div class="verdict${b?" ok":""}">${esc(p.verdict)}</div>`:""}
-${CRIT.map((c,i)=>`<div class="crit${p.s[i]<(i===4?10:7)?" low":""}"><span class="k">${c}</span><span class="bar"><i style="width:${p.s[i]*10}%"></i></span><span class="v">${p.s[i]}</span><span class="why">${esc(why[i]||"")}</span></div>`).join("")}
+${p.verdict?`<div class="verdict${b?" ok":""}">${esc(p.verdict)}</div>`:""}${tr.html}
+${CRIT.map((c,i)=>`<div class="crit${p.s[i]<(i===4?10:7)?" low":""}"><span class="k">${c}</span><span class="bar"><i style="width:${p.s[i]*10}%"></i></span><span class="${tr.d[i]>0?"d up":tr.d[i]<0?"d dn":"d"}">${tr.d[i]?(tr.d[i]>0?"▲":"▼")+Math.abs(tr.d[i]):""}</span><span class="v">${p.s[i]}</span><span class="why">${esc(why[i]||"")}</span></div>`).join("")}
 <div class="links">${reel?`<a class="reel" href="${esc(reel)}">Watch the reel</a>`:""}${acc?`<a class="page" href="https://www.instagram.com/${acc}/">Instagram page</a>`:""}</div>
 ${tab==="all"&&p.first?`<div class="tc-when">${found(p)}</div>`:""}${p.when&&tab==="fav"?`<div class="tc-when">Scores from ${esc(new Date(p.when).toLocaleDateString(undefined,{day:"numeric",month:"short"}))}</div>`:""}
 </article>`;
