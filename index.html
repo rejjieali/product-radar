@@ -74,9 +74,16 @@ footer{color:var(--soft);font-size:13px;text-align:center;margin-top:28px}
 #copy{padding:10px 14px;border-radius:10px;border:2px solid var(--green);background:none;color:var(--green);font-weight:700;font-size:15px}
 .card.banger{border-color:#FFD23F;box-shadow:0 0 0 2px #FFD23F55}
 .badge{display:inline-block;margin:10px 0 2px;padding:4px 10px;border-radius:6px;background:#FFD23F;color:#16132B;font-family:Silkscreen,monospace;font-size:15px;font-weight:700}
-.tabs{display:flex;gap:8px;margin:24px 0 12px}
-.tabs button{flex:1;min-width:0;padding:12px 4px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--soft);font-family:Silkscreen,monospace;font-size:13px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 12px}
+.tabs button{flex:1 1 40%;min-width:0;padding:12px 4px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--soft);font-family:Silkscreen,monospace;font-size:13px}
 .tabs button.on{border-color:var(--green);color:var(--green)}
+.nm-pic{display:block;margin:12px 0 0;border-radius:12px;overflow:hidden;border:3px solid #2F2A55;background:#0A0816;aspect-ratio:1/1;max-height:300px}
+.nm-pic img{width:100%;height:100%;object-fit:cover;display:block}
+.nm-facts{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.nm-facts span{padding:4px 8px;border-radius:8px;background:#0A0816;border:1px solid var(--line);font-size:13px;color:var(--soft);white-space:nowrap}
+.nm-facts b{color:var(--ink)}
+.nm-like{margin:6px 0 4px;padding:8px 10px;border-radius:10px;border:2px solid #7CF08A66;color:var(--green);font-size:15px;font-weight:600}
+.nm-like small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
 .views{display:flex;gap:6px;justify-content:flex-end;margin:0 0 12px}
 .views button{padding:8px 14px;border-radius:10px;border:2px solid var(--line);background:none;color:var(--soft);font-weight:700;font-size:15px}
 .views button.on{border-color:var(--green);color:var(--green)}
@@ -188,6 +195,7 @@ Pink marks what stops a product passing: any score under 7, or New under 10.
 <button id="t-top" role="tab" aria-selected="true" class="on" type="button">Top 5</button>
 <button id="t-fav" role="tab" aria-selected="false" type="button">Favourites <span id="favn"></span></button>
 <button id="t-all" role="tab" aria-selected="false" type="button">All found <span id="alln"></span></button>
+<button id="t-new" role="tab" aria-selected="false" type="button">New to market <span id="newn"></span></button>
 </div>
 <div class="views" role="group" aria-label="View">
 <button id="v-list" type="button" aria-pressed="true" class="on">List</button>
@@ -237,6 +245,27 @@ function trend(p){
   const rv=rb!==null&&ra!==null?` <span class="rv">· rivals ${ra} → <b class="${rb>ra?"up":rb<ra?"dn":""}">${rb}</b></span>`:rb!==null?` <span class="rv">· ${rb} rivals</span>`:"";
   return{html:`<div class="trend ${cls}">${lab}: ${ta} → ${tb} since ${esc(day(a.at))}${rv}<small>${esc(when)}</small>${past}</div>`,d:CRIT.map((_,i)=>num(b.scores[i])-num(a.scores[i]))};
 }
+// "New to market": AliExpress products nobody sells on Instagram yet
+const NCRIT=["Wow","AI video","Problem","Margin","Demand","Untapped"];
+const okAe=u=>/^https:\/\/(www\.)?aliexpress\.com\/item\/\d{8,20}\.html$/.test(u||"")?u:"";
+const okImg=u=>/^https:\/\/[a-z0-9.-]+\.(alicdn\.com|aliexpress-media\.com)\/[^\s"'<>]+$/.test(u||"")?u:"";
+const prepNew=d=>(Array.isArray(d.fresh)?d.fresh:[]).map(p=>({...p,s:NCRIT.map((_,i)=>num((p.scores||[])[i]))}))
+  .filter(p=>p.s.every(v=>v>=7)).map(p=>({...p,t:p.s.reduce((a,b)=>a+b,0)})).sort((a,b)=>b.t-a.t);
+function ncard(p,rank,cards){
+  const ae=okAe(p.url),im=okImg(p.img),why=Array.isArray(p.why)?p.why:[],like=okAcc(p.like),rv=Math.max(0,Math.round(+p.rivals||0));
+  const q=encodeURIComponent(String(p.name||"").slice(0,40));
+  return `<article class="${cards?"tcard":"card"}" data-new="${esc(p.id)}">
+<div class="top"><div class="rk"><div class="rank">#${rank}</div></div>
+<div class="who"><span class="handle">${esc(p.name)}</span><div class="name">On AliExpress · found ${esc(day(p.first||p.last))}</div></div>
+<div class="total"><b>${p.t}</b><span>of 60</span></div></div>
+${im?`<a class="nm-pic"${ae?` href="${esc(ae)}"`:""}><img src="${esc(im)}" alt="Product: ${esc(p.name)}" referrerpolicy="no-referrer" loading="lazy"></a>`:""}
+<div class="nm-facts"><span>Costs <b>${esc(p.price||"?")}</b></span><span>Sell ~<b>${esc(p.sell||"?")}</b></span><span><b>${esc(p.orders||"?")}</b></span>${p.rating?`<span>★ <b>${esc(p.rating)}</b></span>`:""}<span><b>${rv}</b> on Instagram</span></div>
+<div class="verdict ok">${esc(p.verdict||"Pick")}</div>
+${like?`<div class="nm-like">Like @${esc(like)}<small>${esc(p.likeWhy||"")}</small></div>`:""}
+${NCRIT.map((c,i)=>`<div class="crit${p.s[i]<7?" low":""}"><span class="k">${c}</span><span class="bar"><i style="width:${p.s[i]*10}%"></i></span><span class="d"></span><span class="v">${p.s[i]}</span><span class="why">${esc(why[i]||"")}</span></div>`).join("")}
+<div class="links">${ae?`<a class="reel" href="${esc(ae)}">Open on AliExpress</a>`:""}<a class="page" href="https://www.instagram.com/explore/search/keyword/?q=${q}">Check Instagram</a></div>
+</article>`;
+}
 function card(p,rank){
   const low=Math.min(...p.s),acc=okAcc(p.account),reel=okUrl(p.url),why=Array.isArray(p.why)?p.why:[],on=!!favs[p.account],b=isBanger(p),tr=trend(p);
   return `<article class="tcard${b?" banger":""}" data-acc="${esc(p.account)}">
@@ -285,11 +314,12 @@ function render(d){
   const fl=Object.values(favs).map(p=>({...p,s:CRIT.map((_,i)=>num((p.s||p.scores||[])[i]))})).map(p=>({...p,t:p.s.reduce((a,b)=>a+b,0)})).sort((a,b)=>b.t-a.t);
   $("favn").textContent=fl.length?`(${fl.length})`:"";
   $("alln").textContent=all.length?`(${all.length})`:"";
-  const show=tab==="top"?items.slice(0,5):tab==="all"?all:fl;
+  const nw=prepNew(d);$("newn").textContent=nw.length?`(${nw.length})`:"";
+  const show=tab==="top"?items.slice(0,5):tab==="all"?all:tab==="new"?nw:fl;
   const cards=view==="cards";$("list").classList.toggle("plain",!cards);document.querySelector(".nav").classList.toggle("hide",!cards);
   ["list","cards"].forEach(k=>{const el=$("v-"+k);el.classList.toggle("on",k===view);el.setAttribute("aria-pressed",k===view);});
-  $("list").innerHTML=show.length?show.map((p,i)=>cards?card(p,i+1):row(p,i+1)).join(""):
-    `<div class="empty">${tab==="top"?"Nothing good enough today. The next run is tomorrow.":tab==="all"?"Every product a check finds is kept here. The next check adds to it.":"No favourites yet. Tap ☆ on any card to save it here."}</div>`;
+  $("list").innerHTML=show.length?show.map((p,i)=>tab==="new"?ncard(p,i+1,cards):cards?card(p,i+1):row(p,i+1)).join(""):
+    `<div class="empty">${tab==="top"?"Nothing good enough today. The next run is tomorrow.":tab==="all"?"Every product a check finds is kept here. The next check adds to it.":tab==="new"?"No new-to-market picks yet. Each day the research looks on AliExpress for products like your winners that nobody sells on Instagram, and keeps only ones that score 7 or more on all six.":"No favourites yet. Tap ☆ on any card to save it here."}</div>`;
   $("list").scrollLeft=0;dots();
   $("foot").textContent=d.headline||"";
 }
@@ -302,8 +332,8 @@ $("list").addEventListener("click",e=>{const b=e.target.closest(".fav");if(!b)re
   const acc=b.closest("[data-acc]").dataset.acc,src=(tab==="top"?prep(lastData):tab==="all"?prepAll(lastData):Object.values(favs)).find(p=>p.account===acc);
   if(favs[acc])delete favs[acc];else if(src)favs[acc]={...src,when:src.last||lastData.at};saveFavs();
   const x=$("list").scrollLeft,y=scrollY;render();if(tab!=="fav"){$("list").scrollLeft=x;scrollTo(0,y);}dots();});
-function setTab(t){tab=t;["top","fav","all"].forEach(k=>{const el=$("t-"+k);el.classList.toggle("on",k===t);el.setAttribute("aria-selected",k===t);});render();}
-$("t-top").addEventListener("click",()=>setTab("top"));$("t-fav").addEventListener("click",()=>setTab("fav"));$("t-all").addEventListener("click",()=>setTab("all"));
+function setTab(t){tab=t;["top","fav","all","new"].forEach(k=>{const el=$("t-"+k);el.classList.toggle("on",k===t);el.setAttribute("aria-selected",k===t);});render();}
+$("t-top").addEventListener("click",()=>setTab("top"));$("t-fav").addEventListener("click",()=>setTab("fav"));$("t-all").addEventListener("click",()=>setTab("all"));$("t-new").addEventListener("click",()=>setTab("new"));
 const u8=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
 let box=null;
 async function getBox(){if(!box){const r=await fetch("data.enc.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error("net");box=await r.json();}return box;}
