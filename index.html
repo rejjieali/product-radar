@@ -66,6 +66,14 @@ footer{color:var(--soft);font-size:13px;text-align:center;margin-top:28px}
 #updbox{margin:16px 0 0;text-align:center}
 #upd{width:100%;padding:14px;border:0;border-radius:12px;background:var(--green);color:#16132B;font-weight:700;font-size:17px;font-family:Inter,sans-serif}
 #upd:disabled{opacity:.6}
+#lenbox{margin:0 0 12px;text-align:left}
+#lenbox label{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;color:var(--soft)}
+#lenbox label b{color:var(--green);font-family:Silkscreen,monospace;font-size:15px}
+#len{width:100%;height:32px;margin:6px 0 0;accent-color:var(--green)}
+#lenbox .ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);padding:0 2px}
+#lenbox small{display:block;margin-top:6px;font-size:13px;color:var(--soft)}
+.rck{display:block;width:100%;margin:8px 0 4px;padding:10px;border-radius:10px;border:2px solid var(--green);background:none;color:var(--green);font-weight:700;font-size:15px;font-family:Inter,sans-serif}
+.rck:disabled{border-color:var(--line);color:var(--soft)}
 #status{margin:12px 0 0;padding:12px 14px;border-radius:12px;background:var(--card);border:2px solid var(--line);font-weight:600;text-align:center}
 #status.busy{border-color:var(--green);color:var(--green)}
 #status.good{border-color:#FFD23F;color:#FFD23F}
@@ -180,7 +188,11 @@ footer{color:var(--soft);font-size:13px;text-align:center;margin-top:28px}
 Pink marks what stops a product passing: any score under 7, or New under 10.
 </details>
 
-<div id="updbox"><button id="upd" type="button">Update now</button><div id="updmsg" role="status"></div><a id="viasafari" class="hide" target="_blank" rel="noopener">Send it from Safari instead</a></div>
+<div id="updbox"><div id="lenbox"><label for="len">How long to search <b id="lenv">30 min</b></label>
+<input type="range" id="len" min="0" max="3" step="1" value="0" aria-valuetext="30 minutes">
+<div class="ticks" aria-hidden="true"><span>30m</span><span>1h</span><span>1½h</span><span>2h</span></div>
+<small>Longer checks more reels, re-checks more products and looks harder for New to market. If Instagram slows it down, it stops early.</small></div>
+<button id="upd" type="button">Update now</button><div id="updmsg" role="status"></div><a id="viasafari" class="hide" target="_blank" rel="noopener">Send it from Safari instead</a></div>
 <div id="status" class="hide" role="status"></div>
 <details id="notif"><summary>Get a notification when new results are in</summary>
 <ol>
@@ -266,6 +278,15 @@ ${NCRIT.map((c,i)=>`<div class="crit${p.s[i]<7?" low":""}"><span class="k">${c}<
 <div class="links">${ae?`<a class="reel" href="${esc(ae)}">Open on AliExpress</a>`:""}<a class="page" href="https://www.instagram.com/explore/search/keyword/?q=${q}">Check Instagram</a></div>
 </article>`;
 }
+// Re-check button: asks the Mac to look at this one product again (kept on the phone until its re-check is in)
+let rck={};try{rck=JSON.parse(localStorage.getItem("rck")||"{}")||{}}catch(e){rck={}}
+const saveRck=()=>{try{localStorage.setItem("rck",JSON.stringify(rck))}catch(e){}};
+function lastCheck(p){const arc=(lastData&&Array.isArray(lastData.archive)?lastData.archive:[]).find(q=>q&&q.account===p.account);return arc&&arc.last?Date.parse(arc.last):0;}
+function rckBtn(p){
+  const acc=okAcc(p.account);if(!acc)return"";
+  const t=+rck[acc]||0,waiting=t&&lastCheck(p)<t-60e3&&Date.now()-t<6*3600e3;
+  return `<button class="rck" type="button" data-rck="${esc(acc)}"${waiting?" disabled":""}>${waiting?"Re-check asked · waiting for your Mac":"↻ Re-check this product"}</button>`;
+}
 function card(p,rank){
   const low=Math.min(...p.s),acc=okAcc(p.account),reel=okUrl(p.url),why=Array.isArray(p.why)?p.why:[],on=!!favs[p.account],b=isBanger(p),tr=trend(p);
   return `<article class="tcard${b?" banger":""}" data-acc="${esc(p.account)}">
@@ -273,7 +294,7 @@ function card(p,rank){
 <button class="fav${on?" on":""}" type="button" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} favourites: ${esc(p.account)}">${on?"★":"☆"}</button></div>
 ${pic(p)?`<a class="tc-pic"${reel?` href="${esc(reel)}"`:""}><img src="${pic(p)}" alt="Product: ${esc(p.name)}"></a>`:""}<div class="tc-art">${pic(p)?"":`<img src="icon.png" alt="">`}<div>${acc?`<a class="tc-handle" href="https://www.instagram.com/${acc}/">@${esc(acc)}</a>`:`<span class="tc-handle">${esc(p.account)}</span>`}
 <div class="tc-name">${esc(p.name)}</div>${b?`<div class="badge">★ BANGER</div>`:""}</div></div>
-${p.verdict?`<div class="tc-verdict${b?" ok":""}">${esc(p.verdict)}</div>`:""}${tr.html}
+${p.verdict?`<div class="tc-verdict${b?" ok":""}">${esc(p.verdict)}</div>`:""}${tr.html}${rckBtn(p)}
 ${CRIT.map((c,i)=>`<div class="st${p.s[i]<(i===4?10:7)?" low":""}"><div class="st-top"><span class="st-k">${c}</span><span class="pips">${Array.from({length:10},(_,k)=>`<i${k<p.s[i]?' class="f"':""}></i>`).join("")}</span><span class="${tr.d[i]>0?"st-d up":tr.d[i]<0?"st-d dn":"st-d"}">${tr.d[i]?(tr.d[i]>0?"▲":"▼")+Math.abs(tr.d[i]):""}</span><span class="st-v">${p.s[i]}</span></div><div class="st-why">${esc(why[i]||"")}</div></div>`).join("")}
 <div class="links">${reel?`<a class="reel" href="${esc(reel)}">Watch the reel</a>`:""}${acc?`<a class="page" href="https://www.instagram.com/${acc}/">Instagram page</a>`:""}</div>
 ${tab==="all"&&p.first?`<div class="tc-when">${found(p)}</div>`:p.when?`<div class="tc-when">Scores from ${esc(new Date(p.when).toLocaleDateString(undefined,{day:"numeric",month:"short"}))}</div>`:""}
@@ -289,7 +310,7 @@ function row(p,rank){
 <div class="name">${esc(p.name)}</div></div>
 <div class="total"><b>${p.t}</b><span>of 60</span></div></div>
 ${b?`<div class="badge">★ BANGER</div>`:""}
-${p.verdict?`<div class="verdict${b?" ok":""}">${esc(p.verdict)}</div>`:""}${tr.html}
+${p.verdict?`<div class="verdict${b?" ok":""}">${esc(p.verdict)}</div>`:""}${tr.html}${rckBtn(p)}
 ${CRIT.map((c,i)=>`<div class="crit${p.s[i]<(i===4?10:7)?" low":""}"><span class="k">${c}</span><span class="bar"><i style="width:${p.s[i]*10}%"></i></span><span class="${tr.d[i]>0?"d up":tr.d[i]<0?"d dn":"d"}">${tr.d[i]?(tr.d[i]>0?"▲":"▼")+Math.abs(tr.d[i]):""}</span><span class="v">${p.s[i]}</span><span class="why">${esc(why[i]||"")}</span></div>`).join("")}
 <div class="links">${reel?`<a class="reel" href="${esc(reel)}">Watch the reel</a>`:""}${acc?`<a class="page" href="https://www.instagram.com/${acc}/">Instagram page</a>`:""}</div>
 ${tab==="all"&&p.first?`<div class="tc-when">${found(p)}</div>`:""}${p.when&&tab==="fav"?`<div class="tc-when">Scores from ${esc(new Date(p.when).toLocaleDateString(undefined,{day:"numeric",month:"short"}))}</div>`:""}
@@ -377,10 +398,11 @@ function paint(d){
     if(seen!==d.at){boom(bs);try{localStorage.setItem("seen",d.at)}catch(e){}}}
 }
 function setStatus(txt,cls){const el=$("status");el.textContent=txt;el.className=txt?cls||"":"hide";}
+const stamp=d=>{const t=Date.parse((d&&(d.upd||d.at))||"");return Number.isFinite(t)?t:0;};
 async function reload(){box=null;const d=await open(pass);return d;}
 async function fresh(){
   // coming back to the app: if newer results are online, show them (and the banger pop-up if there is one)
-  try{const d=await reload();if(d.at&&cur&&Date.parse(d.at)>Date.parse(cur.at||0))paint(d);}catch(e){}
+  try{const d=await reload();if(cur&&stamp(d)>stamp(cur))paint(d);}catch(e){}
 }
 // when Update now was pressed (ms), kept on the phone for 2 hours so closing the app doesn't lose it
 let asked=0;try{asked=+localStorage.getItem("asked")||0;if(Date.now()-asked>72e5)asked=0}catch(e){}
@@ -392,16 +414,17 @@ async function poll(){
   try{
     const r=await fetch("https://ntfy.sh/"+encodeURIComponent(news)+"/json?poll=1&since=12h",{cache:"no-store"});if(!r.ok)return;
     const ms=(await r.text()).split("\n").filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(m=>m&&m.event==="message");
-    const at=cur&&cur.at?Date.parse(cur.at):0;const m=ms[ms.length-1];
+    const at=stamp(cur);const m=ms[ms.length-1];
     // only news newer than the results on screen, and newer than the last Update now press, counts
     if(!m||m.time*1000<=Math.max(at,asked-60e3)){setStatus(asked?waitMsg():"",asked?"busy":"");return;}
     const tags=m.tags||[];
-    if(tags.includes("mag")){setStatus("Researching now… started "+hm(m.time*1000)+". New results in about an hour.","busy");return;}
+    if(tags.includes("mag")){const t=String(m.message||"");const rc=/^Re-checking/.test(t),l=(t.match(/about ([0-9.]+ (?:to [0-9]+ )?(?:minutes|hours?))/)||[])[1]||"an hour";
+      setStatus((rc?"Re-checking now… started ":"Researching now… started ")+hm(m.time*1000)+". "+(rc?"Results":"New results")+" in about "+l+".","busy");return;}
     if(tags.includes("warning")){setAsked(0);setStatus("The last research didn't finish. Press Update now to try again.");return;}
     if(tags.includes("white_check_mark")||tags.includes("star2")){
       const d=await reload();
-      if(d.at&&Date.parse(d.at)>at){setAsked(0);paint(d);const nb=(m.title||"").match(/(\d+) banger/);
-        setStatus(nb?"Done at "+hm(m.time*1000)+": "+nb[1]+(nb[1]==="1"?" banger":" bangers")+" found!":"Done at "+hm(m.time*1000)+": new results below.","good");}
+      if(stamp(d)>at){setAsked(0);paint(d);const nb=(m.title||"").match(/(\d+) banger/);
+        if(/re-check done/.test(m.title||""))setStatus("Re-check done at "+hm(m.time*1000)+": see if they're rising or falling below.","good");else setStatus(nb?"Done at "+hm(m.time*1000)+": "+nb[1]+(nb[1]==="1"?" banger":" bangers")+" found!":"Done at "+hm(m.time*1000)+": new results below.","good");}
       else setStatus(asked?waitMsg():"",asked?"busy":"");
     }
   }catch(e){}
@@ -409,8 +432,13 @@ async function poll(){
 // ntfy.sh refuses sends from web pages (403 "blocked"), so the request goes through ntfy.envs.net, with ntfy.mzte.de as backup.
 // The Mac checks both. (News still comes from ntfy.sh: reading from it works.)
 const RELAYS=["https://ntfy.envs.net/","https://ntfy.mzte.de/"],tmo=ms=>{const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal;};
-async function sendPing(){
-  for(const R of RELAYS){try{const r=await fetch(R+encodeURIComponent(ping),{method:"POST",body:"update",signal:tmo(12000)});if(r.ok)return true;}catch(e){}}
+// how long Update now searches: 30, 60, 90 or 120 minutes (kept on the phone)
+const LENS=[30,60,90,120],LENT=["30 min","1 hour","1½ hours","2 hours"];
+let lenI=0;try{lenI=Math.max(0,Math.min(3,+localStorage.getItem("len")||0))}catch(e){}
+function setLen(i){lenI=i;$("len").value=i;$("lenv").textContent=LENT[i];$("len").setAttribute("aria-valuetext",LENT[i].replace("min","minutes"));try{localStorage.setItem("len",String(i))}catch(e){}}
+setLen(lenI);$("len").addEventListener("input",e=>setLen(+e.target.value));
+async function sendPing(body="update "+LENS[lenI]){
+  for(const R of RELAYS){try{const r=await fetch(R+encodeURIComponent(ping),{method:"POST",body,signal:tmo(12000)});if(r.ok)return true;}catch(e){}}
   return false;
 }
 async function arrived(t0){
@@ -430,12 +458,20 @@ $("upd").addEventListener("click",async()=>{
   else{
     $("updmsg").textContent=ok===null?"Couldn't send: this phone can't reach the service that passes the request to your Mac. A content blocker, VPN, Private Relay or this Wi-Fi may be blocking it. Try the button below, or switch between Wi-Fi and mobile data.":
       "Couldn't send: the request didn't arrive. Try the button below.";
-    const v=$("viasafari");v.href=RELAYS[0]+encodeURIComponent(ping)+"/publish?message=update";v.classList.remove("hide");
+    const v=$("viasafari");v.href=RELAYS[0]+encodeURIComponent(ping)+"/publish?message=update%20"+LENS[lenI];v.classList.remove("hide");
   }
   $("upd").disabled=false;
 });
 // after sending from Safari, coming back to the app checks it arrived
 $("viasafari").addEventListener("click",()=>{const t0=Date.now();setTimeout(async()=>{try{if(await arrived(t0)){setAsked(t0);$("updmsg").textContent="";$("viasafari").classList.add("hide");setStatus(waitMsg(),"busy");}}catch(e){}},4000);});
+// Re-check one product: same private channel as Update now, message "recheck <account>"
+$("list").addEventListener("click",async e=>{const b=e.target.closest("[data-rck]");if(!b)return;
+  const acc=b.dataset.rck;if(!ping){b.textContent="Not set up yet";return;}
+  b.disabled=true;b.textContent="Sending…";const t0=Date.now();
+  await sendPing("recheck "+acc);let ok=null;try{ok=await arrived(t0);}catch(e){ok=null;}
+  if(ok){rck[acc]=t0;saveRck();setAsked(t0);setStatus(waitMsg(),"busy");b.textContent="Re-check asked · waiting for your Mac";}
+  else{b.disabled=false;b.textContent="Couldn't send. Tap to try again";}
+});
 $("copy").addEventListener("click",async()=>{
   if(!news){$("copymsg").textContent="Not set up yet.";return;}
   try{await navigator.clipboard.writeText(news);$("copymsg").textContent="Copied";}catch(e){$("copymsg").textContent=news;}
