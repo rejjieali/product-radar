@@ -72,6 +72,7 @@ footer{color:var(--soft);font-size:13px;text-align:center;margin-top:28px}
 #len{width:100%;height:32px;margin:6px 0 0;accent-color:var(--green)}
 #lenbox .ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);padding:0 2px}
 #lenbox small{display:block;margin-top:6px;font-size:13px;color:var(--soft)}
+.early{margin:6px 0 2px;font-size:13px;font-weight:600;color:#FFD23F}
 .rck{display:block;width:100%;margin:8px 0 4px;padding:10px;border-radius:10px;border:2px solid var(--green);background:none;color:var(--green);font-weight:700;font-size:15px;font-family:Inter,sans-serif}
 .rck:disabled{border-color:var(--line);color:var(--soft)}
 #status{margin:12px 0 0;padding:12px 14px;border-radius:12px;background:var(--card);border:2px solid var(--line);font-weight:600;text-align:center}
@@ -236,6 +237,9 @@ const prep=d=>prepL(d.items);
 const prepAll=d=>{const im={};(d.items||[]).forEach(p=>{if(p.img)im[p.account]=p.img});return prepL(d.archive).map(p=>({...p,img:p.img||im[p.account]}));};
 const day=t=>new Date(t).toLocaleDateString(undefined,{day:"numeric",month:"short"});
 const isBanger=p=>p.s.every(v=>v>=7)&&p.s[4]===10;
+// Top 5: today's products, then (if fewer than 5) the best earlier finds that pass all 6 on their latest scores
+const topList=d=>{const t=prep(d),inT=new Set(t.map(p=>p.account));
+  return t.concat(prepAll(d).filter(p=>!inT.has(p.account)&&!p.gone&&isBanger(p)).map(p=>({...p,earlier:true}))).slice(0,5);};
 let favs={};try{favs=JSON.parse(localStorage.getItem("favs")||"{}")||{}}catch(e){favs={}}
 const saveFavs=()=>{try{localStorage.setItem("favs",JSON.stringify(favs))}catch(e){}};
 let tab="top",lastData=null;
@@ -294,10 +298,10 @@ function card(p,rank){
 <button class="fav${on?" on":""}" type="button" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} favourites: ${esc(p.account)}">${on?"★":"☆"}</button></div>
 ${pic(p)?`<a class="tc-pic"${reel?` href="${esc(reel)}"`:""}><img src="${pic(p)}" alt="Product: ${esc(p.name)}"></a>`:""}<div class="tc-art">${pic(p)?"":`<img src="icon.png" alt="">`}<div>${acc?`<a class="tc-handle" href="https://www.instagram.com/${acc}/">@${esc(acc)}</a>`:`<span class="tc-handle">${esc(p.account)}</span>`}
 <div class="tc-name">${esc(p.name)}</div>${b?`<div class="badge">★ BANGER</div>`:""}</div></div>
-${p.verdict?`<div class="tc-verdict${b?" ok":""}">${esc(p.verdict)}</div>`:""}${tr.html}${rckBtn(p)}
+${p.earlier?`<div class="early">Earlier find · ${found(p)}</div>`:""}${p.verdict?`<div class="tc-verdict${b?" ok":""}">${esc(p.verdict)}</div>`:""}${tr.html}${rckBtn(p)}
 ${CRIT.map((c,i)=>`<div class="st${p.s[i]<(i===4?10:7)?" low":""}"><div class="st-top"><span class="st-k">${c}</span><span class="pips">${Array.from({length:10},(_,k)=>`<i${k<p.s[i]?' class="f"':""}></i>`).join("")}</span><span class="${tr.d[i]>0?"st-d up":tr.d[i]<0?"st-d dn":"st-d"}">${tr.d[i]?(tr.d[i]>0?"▲":"▼")+Math.abs(tr.d[i]):""}</span><span class="st-v">${p.s[i]}</span></div><div class="st-why">${esc(why[i]||"")}</div></div>`).join("")}
 <div class="links">${reel?`<a class="reel" href="${esc(reel)}">Watch the reel</a>`:""}${acc?`<a class="page" href="https://www.instagram.com/${acc}/">Instagram page</a>`:""}</div>
-${tab==="all"&&p.first?`<div class="tc-when">${found(p)}</div>`:p.when?`<div class="tc-when">Scores from ${esc(new Date(p.when).toLocaleDateString(undefined,{day:"numeric",month:"short"}))}</div>`:""}
+${tab==="all"&&p.first?`<div class="tc-when">${found(p)}</div>`:p.when&&!p.earlier?`<div class="tc-when">Scores from ${esc(new Date(p.when).toLocaleDateString(undefined,{day:"numeric",month:"short"}))}</div>`:""}
 </article>`;
 }
 const found=p=>esc(`Found ${day(p.first)}${p.last&&p.last!==p.first?` · scores from ${day(p.last)}`:""} · in ${p.seen||1} check${(p.seen||1)>1?"s":""}`);
@@ -310,7 +314,7 @@ function row(p,rank){
 <div class="name">${esc(p.name)}</div></div>
 <div class="total"><b>${p.t}</b><span>of 60</span></div></div>
 ${b?`<div class="badge">★ BANGER</div>`:""}
-${p.verdict?`<div class="verdict${b?" ok":""}">${esc(p.verdict)}</div>`:""}${tr.html}${rckBtn(p)}
+${p.earlier?`<div class="early">Earlier find · ${found(p)}</div>`:""}${p.verdict?`<div class="verdict${b?" ok":""}">${esc(p.verdict)}</div>`:""}${tr.html}${rckBtn(p)}
 ${CRIT.map((c,i)=>`<div class="crit${p.s[i]<(i===4?10:7)?" low":""}"><span class="k">${c}</span><span class="bar"><i style="width:${p.s[i]*10}%"></i></span><span class="${tr.d[i]>0?"d up":tr.d[i]<0?"d dn":"d"}">${tr.d[i]?(tr.d[i]>0?"▲":"▼")+Math.abs(tr.d[i]):""}</span><span class="v">${p.s[i]}</span><span class="why">${esc(why[i]||"")}</span></div>`).join("")}
 <div class="links">${reel?`<a class="reel" href="${esc(reel)}">Watch the reel</a>`:""}${acc?`<a class="page" href="https://www.instagram.com/${acc}/">Instagram page</a>`:""}</div>
 ${tab==="all"&&p.first?`<div class="tc-when">${found(p)}</div>`:""}${p.when&&tab==="fav"?`<div class="tc-when">Scores from ${esc(new Date(p.when).toLocaleDateString(undefined,{day:"numeric",month:"short"}))}</div>`:""}
@@ -336,7 +340,7 @@ function render(d){
   $("favn").textContent=fl.length?`(${fl.length})`:"";
   $("alln").textContent=all.length?`(${all.length})`:"";
   const nw=prepNew(d);$("newn").textContent=nw.length?`(${nw.length})`:"";
-  const show=tab==="top"?items.slice(0,5):tab==="all"?all:tab==="new"?nw:fl;
+  const show=tab==="top"?topList(d):tab==="all"?all:tab==="new"?nw:fl;
   const cards=view==="cards";$("list").classList.toggle("plain",!cards);document.querySelector(".nav").classList.toggle("hide",!cards);
   ["list","cards"].forEach(k=>{const el=$("v-"+k);el.classList.toggle("on",k===view);el.setAttribute("aria-pressed",k===view);});
   $("list").innerHTML=show.length?show.map((p,i)=>tab==="new"?ncard(p,i+1,cards):cards?card(p,i+1):row(p,i+1)).join(""):
@@ -350,7 +354,7 @@ $("sum").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!
 $("list").addEventListener("keydown",e=>{if(e.key==="ArrowRight")go(1);if(e.key==="ArrowLeft")go(-1);});
 $("prev").addEventListener("click",()=>go(-1));$("next").addEventListener("click",()=>go(1));
 $("list").addEventListener("click",e=>{const b=e.target.closest(".fav");if(!b)return;
-  const acc=b.closest("[data-acc]").dataset.acc,src=(tab==="top"?prep(lastData):tab==="all"?prepAll(lastData):Object.values(favs)).find(p=>p.account===acc);
+  const acc=b.closest("[data-acc]").dataset.acc,src=(tab==="top"?topList(lastData):tab==="all"?prepAll(lastData):Object.values(favs)).find(p=>p.account===acc);
   if(favs[acc])delete favs[acc];else if(src)favs[acc]={...src,when:src.last||lastData.at};saveFavs();
   const x=$("list").scrollLeft,y=scrollY;render();if(tab!=="fav"){$("list").scrollLeft=x;scrollTo(0,y);}dots();});
 function setTab(t){tab=t;["top","fav","all","new"].forEach(k=>{const el=$("t-"+k);el.classList.toggle("on",k===t);el.setAttribute("aria-selected",k===t);});render();}
