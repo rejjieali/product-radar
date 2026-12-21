@@ -246,7 +246,7 @@ function trend(p){
   return{html:`<div class="trend ${cls}">${lab}: ${ta} → ${tb} since ${esc(day(a.at))}${rv}<small>${esc(when)}</small>${past}</div>`,d:CRIT.map((_,i)=>num(b.scores[i])-num(a.scores[i]))};
 }
 // "New to market": AliExpress products nobody sells on Instagram yet
-const NCRIT=["Wow","AI video","Problem","Margin","Demand","Untapped"];
+const NCRIT=["Wow","Problem","Margin","Demand","Untapped"];
 const okAe=u=>/^https:\/\/(www\.)?aliexpress\.com\/item\/\d{8,20}\.html$/.test(u||"")?u:"";
 const okImg=u=>/^https:\/\/[a-z0-9.-]+\.(alicdn\.com|aliexpress-media\.com)\/[^\s"'<>]+$/.test(u||"")?u:"";
 const prepNew=d=>(Array.isArray(d.fresh)?d.fresh:[]).map(p=>({...p,s:NCRIT.map((_,i)=>num((p.scores||[])[i]))}))
@@ -257,7 +257,7 @@ function ncard(p,rank,cards){
   return `<article class="${cards?"tcard":"card"}" data-new="${esc(p.id)}">
 <div class="top"><div class="rk"><div class="rank">#${rank}</div></div>
 <div class="who"><span class="handle">${esc(p.name)}</span><div class="name">On AliExpress · found ${esc(day(p.first||p.last))}</div></div>
-<div class="total"><b>${p.t}</b><span>of 60</span></div></div>
+<div class="total"><b>${p.t}</b><span>of 50</span></div></div>
 ${im?`<a class="nm-pic"${ae?` href="${esc(ae)}"`:""}><img src="${esc(im)}" alt="Product: ${esc(p.name)}" referrerpolicy="no-referrer" loading="lazy"></a>`:""}
 <div class="nm-facts"><span>Costs <b>${esc(p.price||"?")}</b></span><span>Sell ~<b>${esc(p.sell||"?")}</b></span><span><b>${esc(p.orders||"?")}</b></span>${p.rating?`<span>★ <b>${esc(p.rating)}</b></span>`:""}<span><b>${rv}</b> on Instagram</span></div>
 <div class="verdict ok">${esc(p.verdict||"Pick")}</div>
@@ -319,7 +319,7 @@ function render(d){
   const cards=view==="cards";$("list").classList.toggle("plain",!cards);document.querySelector(".nav").classList.toggle("hide",!cards);
   ["list","cards"].forEach(k=>{const el=$("v-"+k);el.classList.toggle("on",k===view);el.setAttribute("aria-pressed",k===view);});
   $("list").innerHTML=show.length?show.map((p,i)=>tab==="new"?ncard(p,i+1,cards):cards?card(p,i+1):row(p,i+1)).join(""):
-    `<div class="empty">${tab==="top"?"Nothing good enough today. The next run is tomorrow.":tab==="all"?"Every product a check finds is kept here. The next check adds to it.":tab==="new"?"No new-to-market picks yet. Each day the research looks on AliExpress for products like your winners that nobody sells on Instagram, and keeps only ones that score 7 or more on all six.":"No favourites yet. Tap ☆ on any card to save it here."}</div>`;
+    `<div class="empty">${tab==="top"?"Nothing good enough today. The next run is tomorrow.":tab==="all"?"Every product a check finds is kept here. The next check adds to it.":tab==="new"?"No new-to-market picks yet. Each day the research looks on AliExpress for products like your winners that nobody sells on Instagram, and keeps only ones that score 7 or more on all five.":"No favourites yet. Tap ☆ on any card to save it here."}</div>`;
   $("list").scrollLeft=0;dots();
   $("foot").textContent=d.headline||"";
 }
