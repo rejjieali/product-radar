@@ -411,7 +411,10 @@ async function fresh(){
 // when Update now was pressed (ms), kept on the phone for 2 hours so closing the app doesn't lose it
 let asked=0;try{asked=+localStorage.getItem("asked")||0;if(Date.now()-asked>72e5)asked=0}catch(e){}
 const setAsked=t=>{asked=t;try{t?localStorage.setItem("asked",String(t)):localStorage.removeItem("asked")}catch(e){}};
-const waitMsg=()=>Date.now()-asked<6*60e3?"Request received. Your Mac starts the research within 5 minutes.":
+// Instagram refused the last run: no research until this time (ms), sent with the data
+const resting=()=>cur&&cur.rest>Date.now()?(new Date(cur.rest).toDateString()===new Date().toDateString()?"":"tomorrow at ")+hm(cur.rest):"";
+const idle=()=>{const r=resting();setStatus(asked?waitMsg():r?"Resting until "+r+" so Instagram doesn't block the research. If you press Update now, it starts then.":"",asked?"busy":"");};
+const waitMsg=()=>resting()?"Request received. Instagram needs a rest, so the research starts "+(resting().startsWith("tom")?"":"at ")+resting()+".":Date.now()-asked<6*60e3?"Request received. Your Mac starts the research within 5 minutes.":
   "Your Mac hasn't picked up the request yet. It starts when the Mac is on and awake with the Claude app open.";
 async function poll(){
   if(!news||document.hidden)return;
@@ -420,7 +423,7 @@ async function poll(){
     const ms=(await r.text()).split("\n").filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(m=>m&&m.event==="message");
     const at=stamp(cur);const m=ms[ms.length-1];
     // only news newer than the results on screen, and newer than the last Update now press, counts
-    if(!m||m.time*1000<=Math.max(at,asked-60e3)){setStatus(asked?waitMsg():"",asked?"busy":"");return;}
+    if(!m||m.time*1000<=Math.max(at,asked-60e3)){idle();return;}
     const tags=m.tags||[];
     if(tags.includes("mag")){const t=String(m.message||"");const rc=/^Re-checking/.test(t),l=(t.match(/about ([0-9.]+ (?:to [0-9]+ )?(?:minutes|hours?))/)||[])[1]||"an hour";
       setStatus((rc?"Re-checking now… started ":"Researching now… started ")+hm(m.time*1000)+". "+(rc?"Results":"New results")+" in about "+l+".","busy");return;}
@@ -429,7 +432,7 @@ async function poll(){
       const d=await reload();
       if(stamp(d)>at){setAsked(0);paint(d);const nb=(m.title||"").match(/(\d+) banger/);
         if(/re-check done/.test(m.title||""))setStatus("Re-check done at "+hm(m.time*1000)+": see if they're rising or falling below.","good");else setStatus(nb?"Done at "+hm(m.time*1000)+": "+nb[1]+(nb[1]==="1"?" banger":" bangers")+" found!":"Done at "+hm(m.time*1000)+": new results below.","good");}
-      else setStatus(asked?waitMsg():"",asked?"busy":"");
+      else idle();
     }
   }catch(e){}
 }
