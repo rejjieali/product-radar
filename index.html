@@ -139,7 +139,9 @@ footer{color:var(--soft);font-size:13px;text-align:center;margin-top:28px}
 .d.up,.st-d.up{color:var(--green)}.d.dn,.st-d.dn{color:var(--pink)}
 .trend{margin:6px 0 4px;padding:8px 10px;border-radius:10px;border:2px solid var(--line);font-size:15px;font-weight:600;color:var(--soft)}
 .trend.up{border-color:#7CF08A66;color:var(--green)}.trend.dn{border-color:#FF4D9D66;color:var(--pink)}
-.trend .rv{font-weight:400;color:var(--soft);white-space:nowrap}.trend .rv b.up{color:var(--pink)}.trend .rv b.dn{color:var(--green)}
+.rivals{display:flex;align-items:baseline;gap:10px;margin:6px 0 4px;font-size:15px}
+.rivals span{color:var(--soft)}.rivals b{color:var(--ink)}.rivals small{color:var(--soft);font-size:13px}
+.rivals.many b{color:var(--pink)}.rivals.none b{color:var(--soft);font-weight:400}
 .trend small{display:block;font-weight:400;font-size:13px;color:var(--soft);margin-top:2px}
 .tc-when{color:var(--soft);font-size:13px;margin-top:8px}
 .nav{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:4px}
@@ -158,6 +160,25 @@ footer{color:var(--soft);font-size:13px;text-align:center;margin-top:28px}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:60;image-rendering:pixelated}
 #viasafari{display:block;margin-top:10px;padding:12px;border:2px solid var(--green);border-radius:12px;color:var(--green);font-weight:700;text-decoration:none}
 #viasafari.hide{display:none}
+@media (min-width:1000px){
+main{max-width:1900px;padding-left:28px;padding-right:28px}
+header{display:flex;align-items:center;gap:8px 28px;flex-wrap:wrap;text-align:left;padding:0 0 20px}
+header img{width:300px;margin:0}
+header .sum{margin:0}
+header .sub{margin-left:auto}
+#app:not(.hide){display:grid;grid-template-columns:320px minmax(0,1fr);gap:0 28px;align-items:start}
+#side{position:sticky;top:20px;display:flex;flex-direction:column;gap:12px;max-height:calc(100vh - 40px);overflow-y:auto;scrollbar-width:none}
+#side>*{margin:0;flex:none}
+#updbox{order:-2}#status{order:-1}
+.tabs{margin:0 0 12px}
+.tabs button{flex:1 1 0;cursor:pointer}
+.deck.plain{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px;align-items:start}
+.deck.plain .card{margin:0}
+.deck.plain .empty{grid-column:1/-1}
+.deck:not(.plain){margin:0;padding:4px 0 12px;scroll-snap-type:x proximity}
+.tcard{flex:0 0 380px}
+#foot,#out{grid-column:1/-1}
+}
 #updmsg{color:var(--soft);font-size:15px;margin-top:8px;min-height:22px}
 </style>
 </head>
@@ -175,7 +196,7 @@ footer{color:var(--soft);font-size:13px;text-align:center;margin-top:28px}
 <div id="err" role="alert"></div>
 </form>
 <div id="app" class="hide">
-
+<div id="side">
 <details>
 <summary>How each score is worked out</summary>
 <ul>
@@ -186,6 +207,7 @@ footer{color:var(--soft);font-size:13px;text-align:center;margin-top:28px}
 <li><b>New</b>: 10 if the first post was 3 weeks ago or less, minus 1 for every 3 days over.</li>
 <li><b>Viral</b>: pages 3 days old or less score on speed, best reel so far: 1M+ is 10, 500k+ 9, 200k+ 8, 100k+ 7. Being new never lowers it. Older pages: % of posting days with a 100k+ reel.</li>
 </ul>
+<b>Rivals</b> isn't a score. It's how many other stores came up selling the same product in an Instagram search, counted up to 20, so the real number can be higher.<br>
 Pink marks what stops a product passing: any score under 7, or New under 10.
 </details>
 
@@ -204,6 +226,8 @@ Pink marks what stops a product passing: any score under 7, or New under 10.
 <button id="copy" type="button">Copy channel</button> <span id="copymsg"></span>
 <p>The channel is private: it's only shown here after you unlock the app. Notifications say when research starts, when it's done, and if it found a banger.</p>
 </details>
+</div>
+<div id="results">
 <div class="tabs" role="tablist">
 <button id="t-top" role="tab" aria-selected="true" class="on" type="button">Top 5</button>
 <button id="t-fav" role="tab" aria-selected="false" type="button">Favourites <span id="favn"></span></button>
@@ -217,6 +241,7 @@ Pink marks what stops a product passing: any score under 7, or New under 10.
 <div class="deckwrap">
 <div id="list" class="deck" tabindex="0" aria-label="Product cards, swipe sideways"></div>
 <div class="nav"><button id="prev" type="button" aria-label="Previous card">‹</button><div id="dots"></div><button id="next" type="button" aria-label="Next card">›</button></div>
+</div>
 </div>
 <footer id="foot"></footer>
 <button class="out" id="out" type="button">Lock this device</button>
@@ -246,20 +271,28 @@ let tab="top",lastData=null;
 const pic=p=>typeof p.img==="string"&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p.img)?p.img:"";
 // rising or falling: this product's latest scores against the time before (from the record of every check)
 const sum=a=>CRIT.reduce((t,_,i)=>t+num((a||[])[i]),0);
+// how many other stores sell it: every card says it, in the same words. The number is from one Instagram search, counted up to 20
+function rivals(p){
+  const arc=(lastData&&Array.isArray(lastData.archive)?lastData.archive:[]).find(q=>q&&q.account===p.account)||p;
+  const h=(Array.isArray(arc.history)?arc.history:[]).filter(e=>e&&Number.isFinite(e.rivals)),n=h.length?h[h.length-1].rivals:Number.isFinite(arc.rivals)?arc.rivals:null;
+  const was=h.length>1&&h[h.length-2].rivals!==n?` <small>was ${h[h.length-2].rivals>=20?"20+":h[h.length-2].rivals}</small>`:"";
+  const t=n===null?"Not counted yet":n>=20?"20+ other stores":n===0?"None found":n===1?"1 other store":n+" other stores";
+  return `<div class="rivals${n===null?" none":n>=20?" many":""}"><span>Rivals</span><b>${t}</b>${was}</div>`;
+}
+const verdict=p=>esc(String(p.verdict||"").replace(/,?\s*\d+ rivals?\b/,""));
 function trend(p){
   const arc=(lastData&&Array.isArray(lastData.archive)?lastData.archive:[]).find(q=>q&&q.account===p.account);
   const h=(arc&&Array.isArray(arc.history)?arc.history:Array.isArray(p.history)?p.history:[]).filter(e=>e&&Array.isArray(e.scores)&&e.at);
   const none={html:"",d:CRIT.map(()=>0)};
   if(!h.length)return none;
-  const b=h[h.length-1],a=h[h.length-2],rb=Number.isFinite(b.rivals)?b.rivals:null,ra=a&&Number.isFinite(a.rivals)?a.rivals:null;
+  const b=h[h.length-1],a=h[h.length-2];
   const when=`${b.kind==="recheck"?"Re-checked":"Checked"} ${day(b.at)}`;
   const past=h.length>2?`<small>Score history: ${h.slice(-5).map(e=>esc(day(e.at))+" "+sum(e.scores)).join(" · ")}</small>`:"";
   if(b.gone)return{html:`<div class="trend dn">▼ Page or reel gone · ${when}${past}</div>`,d:none.d};
-  if(!a)return{html:`<div class="trend">First check ${esc(day(b.at))}${rb!==null?` <span class="rv">· ${rb} rivals</span>`:""}<small>The next re-check shows if it's rising or falling.</small></div>`,d:none.d};
+  if(!a)return{html:`<div class="trend">First check ${esc(day(b.at))}<small>The next re-check shows if it's rising or falling.</small></div>`,d:none.d};
   const ta=sum(a.scores),tb=sum(b.scores),df=tb-ta,cls=df>=2?"up":df<=-2?"dn":"";
   const lab=df>=2?"▲ Rising":df<=-2?"▼ Falling":"● Steady";
-  const rv=rb!==null&&ra!==null?` <span class="rv">· rivals ${ra} → <b class="${rb>ra?"up":rb<ra?"dn":""}">${rb}</b></span>`:rb!==null?` <span class="rv">· ${rb} rivals</span>`:"";
-  return{html:`<div class="trend ${cls}">${lab}: ${ta} → ${tb} since ${esc(day(a.at))}${rv}<small>${esc(when)}</small>${past}</div>`,d:CRIT.map((_,i)=>num(b.scores[i])-num(a.scores[i]))};
+  return{html:`<div class="trend ${cls}">${lab}: ${ta} → ${tb} since ${esc(day(a.at))}<small>${esc(when)}</small>${past}</div>`,d:CRIT.map((_,i)=>num(b.scores[i])-num(a.scores[i]))};
 }
 // "New to market": AliExpress products nobody sells on Instagram yet
 const NCRIT=["Wow","Problem","Margin","Demand","Untapped"];
@@ -298,7 +331,7 @@ function card(p,rank){
 <button class="fav${on?" on":""}" type="button" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} favourites: ${esc(p.account)}">${on?"★":"☆"}</button></div>
 ${pic(p)?`<a class="tc-pic"${reel?` href="${esc(reel)}"`:""}><img src="${pic(p)}" alt="Product: ${esc(p.name)}"></a>`:""}<div class="tc-art">${pic(p)?"":`<img src="icon.png" alt="">`}<div>${acc?`<a class="tc-handle" href="https://www.instagram.com/${acc}/">@${esc(acc)}</a>`:`<span class="tc-handle">${esc(p.account)}</span>`}
 <div class="tc-name">${esc(p.name)}</div>${b?`<div class="badge">★ BANGER</div>`:""}</div></div>
-${p.earlier?`<div class="early">Earlier find · ${found(p)}</div>`:""}${p.verdict?`<div class="tc-verdict${b?" ok":""}">${esc(p.verdict)}</div>`:""}${tr.html}${rckBtn(p)}
+${p.earlier?`<div class="early">Earlier find · ${found(p)}</div>`:""}${p.verdict?`<div class="tc-verdict${b?" ok":""}">${verdict(p)}</div>`:""}${rivals(p)}${tr.html}${rckBtn(p)}
 ${CRIT.map((c,i)=>`<div class="st${p.s[i]<(i===4?10:7)?" low":""}"><div class="st-top"><span class="st-k">${c}</span><span class="pips">${Array.from({length:10},(_,k)=>`<i${k<p.s[i]?' class="f"':""}></i>`).join("")}</span><span class="${tr.d[i]>0?"st-d up":tr.d[i]<0?"st-d dn":"st-d"}">${tr.d[i]?(tr.d[i]>0?"▲":"▼")+Math.abs(tr.d[i]):""}</span><span class="st-v">${p.s[i]}</span></div><div class="st-why">${esc(why[i]||"")}</div></div>`).join("")}
 <div class="links">${reel?`<a class="reel" href="${esc(reel)}">Watch the reel</a>`:""}${acc?`<a class="page" href="https://www.instagram.com/${acc}/">Instagram page</a>`:""}</div>
 ${tab==="all"&&p.first?`<div class="tc-when">${found(p)}</div>`:p.when&&!p.earlier?`<div class="tc-when">Scores from ${esc(new Date(p.when).toLocaleDateString(undefined,{day:"numeric",month:"short"}))}</div>`:""}
@@ -314,7 +347,7 @@ function row(p,rank){
 <div class="name">${esc(p.name)}</div></div>
 <div class="total"><b>${p.t}</b><span>of 60</span></div></div>
 ${b?`<div class="badge">★ BANGER</div>`:""}
-${p.earlier?`<div class="early">Earlier find · ${found(p)}</div>`:""}${p.verdict?`<div class="verdict${b?" ok":""}">${esc(p.verdict)}</div>`:""}${tr.html}${rckBtn(p)}
+${p.earlier?`<div class="early">Earlier find · ${found(p)}</div>`:""}${p.verdict?`<div class="verdict${b?" ok":""}">${verdict(p)}</div>`:""}${rivals(p)}${tr.html}${rckBtn(p)}
 ${CRIT.map((c,i)=>`<div class="crit${p.s[i]<(i===4?10:7)?" low":""}"><span class="k">${c}</span><span class="bar"><i style="width:${p.s[i]*10}%"></i></span><span class="${tr.d[i]>0?"d up":tr.d[i]<0?"d dn":"d"}">${tr.d[i]?(tr.d[i]>0?"▲":"▼")+Math.abs(tr.d[i]):""}</span><span class="v">${p.s[i]}</span><span class="why">${esc(why[i]||"")}</span></div>`).join("")}
 <div class="links">${reel?`<a class="reel" href="${esc(reel)}">Watch the reel</a>`:""}${acc?`<a class="page" href="https://www.instagram.com/${acc}/">Instagram page</a>`:""}</div>
 ${tab==="all"&&p.first?`<div class="tc-when">${found(p)}</div>`:""}${p.when&&tab==="fav"?`<div class="tc-when">Scores from ${esc(new Date(p.when).toLocaleDateString(undefined,{day:"numeric",month:"short"}))}</div>`:""}
