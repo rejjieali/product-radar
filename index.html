@@ -170,7 +170,7 @@ footer{color:var(--soft);font-size:13px;text-align:center;margin-top:28px}
 </header>
 <form id="lock" autocomplete="off">
 <input id="pw" type="password" inputmode="numeric" placeholder="Password" aria-label="Password" autofocus>
-<label><input id="keep" type="checkbox" checked> Remember on this phone</label>
+<label><input id="keep" type="checkbox" checked> Remember on this device</label>
 <button type="submit">Unlock</button>
 <div id="err" role="alert"></div>
 </form>
@@ -219,7 +219,7 @@ Pink marks what stops a product passing: any score under 7, or New under 10.
 <div class="nav"><button id="prev" type="button" aria-label="Previous card">‹</button><div id="dots"></div><button id="next" type="button" aria-label="Next card">›</button></div>
 </div>
 <footer id="foot"></footer>
-<button class="out" id="out" type="button">Lock this phone</button>
+<button class="out" id="out" type="button">Lock this device</button>
 </div>
 </main>
 <script>
@@ -237,9 +237,9 @@ const prep=d=>prepL(d.items);
 const prepAll=d=>{const im={};(d.items||[]).forEach(p=>{if(p.img)im[p.account]=p.img});return prepL(d.archive).map(p=>({...p,img:p.img||im[p.account]}));};
 const day=t=>new Date(t).toLocaleDateString(undefined,{day:"numeric",month:"short"});
 const isBanger=p=>p.s.every(v=>v>=7)&&p.s[4]===10;
-// Top 5: today's products, then (if fewer than 5) the best earlier finds that pass all 6 on their latest scores
-const topList=d=>{const t=prep(d),inT=new Set(t.map(p=>p.account));
-  return t.concat(prepAll(d).filter(p=>!inT.has(p.account)&&!p.gone&&isBanger(p)).map(p=>({...p,earlier:true}))).slice(0,5);};
+// Top 5: only products that pass all 6. The latest check's passes first, then the most recently found earlier passes, so a new check never pushes them out
+const topList=d=>{const t=prep(d).filter(isBanger),inT=new Set(prep(d).map(p=>p.account));
+  return t.concat(prepAll(d).filter(p=>!inT.has(p.account)&&!p.gone&&isBanger(p)).sort((a,b)=>(Date.parse(b.first)||0)-(Date.parse(a.first)||0)||b.t-a.t).map(p=>({...p,earlier:true}))).slice(0,5);};
 let favs={};try{favs=JSON.parse(localStorage.getItem("favs")||"{}")||{}}catch(e){favs={}}
 const saveFavs=()=>{try{localStorage.setItem("favs",JSON.stringify(favs))}catch(e){}};
 let tab="top",lastData=null;
@@ -344,7 +344,7 @@ function render(d){
   const cards=view==="cards";$("list").classList.toggle("plain",!cards);document.querySelector(".nav").classList.toggle("hide",!cards);
   ["list","cards"].forEach(k=>{const el=$("v-"+k);el.classList.toggle("on",k===view);el.setAttribute("aria-pressed",k===view);});
   $("list").innerHTML=show.length?show.map((p,i)=>tab==="new"?ncard(p,i+1,cards):cards?card(p,i+1):row(p,i+1)).join(""):
-    `<div class="empty">${tab==="top"?"Nothing good enough today. The next run is tomorrow.":tab==="all"?"Every product a check finds is kept here. The next check adds to it.":tab==="new"?"No new-to-market picks yet. Each day the research looks on AliExpress for products like your winners that nobody sells on Instagram, and keeps only ones that score 7 or more on all five.":"No favourites yet. Tap ☆ on any card to save it here."}</div>`;
+    `<div class="empty">${tab==="top"?"No product passes all 6 checks yet. Everything found so far is in All found.":tab==="all"?"Every product a check finds is kept here. The next check adds to it.":tab==="new"?"No new-to-market picks yet. Each day the research looks on AliExpress for products like your winners that nobody sells on Instagram, and keeps only ones that score 7 or more on all five.":"No favourites yet. Tap ☆ on any card to save it here."}</div>`;
   $("list").scrollLeft=0;dots();
   $("foot").textContent=d.headline||"";
 }
@@ -463,7 +463,7 @@ $("upd").addEventListener("click",async()=>{
   let ok=null;try{ok=await arrived(t0);}catch(e){ok=null;}
   if(ok){setAsked(t0);$("updmsg").textContent="";setStatus(waitMsg(),"busy");}
   else{
-    $("updmsg").textContent=ok===null?"Couldn't send: this phone can't reach the service that passes the request to your Mac. A content blocker, VPN, Private Relay or this Wi-Fi may be blocking it. Try the button below, or switch between Wi-Fi and mobile data.":
+    $("updmsg").textContent=ok===null?"Couldn't send: this device can't reach the service that passes the request to your Mac. A content blocker, VPN, Private Relay or this Wi-Fi may be blocking it. Try the button below, or switch between Wi-Fi and mobile data.":
       "Couldn't send: the request didn't arrive. Try the button below.";
     const v=$("viasafari");v.href=RELAYS[0]+encodeURIComponent(ping)+"/publish?message=update%20"+LENS[lenI];v.classList.remove("hide");
   }
