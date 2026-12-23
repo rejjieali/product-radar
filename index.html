@@ -207,7 +207,7 @@ header .sub{margin-left:auto}
 <li><b>New</b>: 10 if the first post was 3 weeks ago or less, minus 1 for every 3 days over.</li>
 <li><b>Viral</b>: pages 3 days old or less score on speed, best reel so far: 1M+ is 10, 500k+ 9, 200k+ 8, 100k+ 7. Being new never lowers it. Older pages: % of posting days with a 100k+ reel.</li>
 </ul>
-<b>Rivals</b> isn't a score. It's how many other stores came up selling the same product in an Instagram search, counted up to 20, so the real number can be higher.<br>
+<b>Rivals</b> isn't a score. It's how many other stores came up selling the same product in an Instagram search, counted up to 20, so the real number can be higher. 20 or more keeps a product out of the Top 5; it stays in All found.<br>
 Pink marks what stops a product passing: any score under 7, or New under 10.
 </details>
 
@@ -262,9 +262,14 @@ const prep=d=>prepL(d.items);
 const prepAll=d=>{const im={};(d.items||[]).forEach(p=>{if(p.img)im[p.account]=p.img});return prepL(d.archive).map(p=>({...p,img:p.img||im[p.account]}));};
 const day=t=>new Date(t).toLocaleDateString(undefined,{day:"numeric",month:"short"});
 const isBanger=p=>p.s.every(v=>v>=7)&&p.s[4]===10;
-// Top 5: only products that pass all 6. The latest check's passes first, then the most recently found earlier passes, so a new check never pushes them out
-const topList=d=>{const t=prep(d).filter(isBanger),inT=new Set(prep(d).map(p=>p.account));
-  return t.concat(prepAll(d).filter(p=>!inT.has(p.account)&&!p.gone&&isBanger(p)).sort((a,b)=>(Date.parse(b.first)||0)-(Date.parse(a.first)||0)||b.t-a.t).map(p=>({...p,earlier:true}))).slice(0,5);};
+// the latest rival count of a product, from the record of every check; null = never counted
+const rivHist=p=>{const arc=(lastData&&Array.isArray(lastData.archive)?lastData.archive:[]).find(q=>q&&q.account===p.account)||p;
+  const h=(Array.isArray(arc.history)?arc.history:[]).filter(e=>e&&Number.isFinite(e.rivals)).map(e=>e.rivals);
+  return h.length?h:Number.isFinite(arc.rivals)?[arc.rivals]:[];};
+const crowded=p=>{const h=rivHist(p);return h.length>0&&h[h.length-1]>=20;};
+// Top 5: only products that pass all 6 and have fewer than 20 rivals (the person's rule; the rest stay in All found). The latest check's passes first, then the most recently found earlier passes, so a new check never pushes them out
+const topList=d=>{const t=prep(d).filter(p=>isBanger(p)&&!crowded(p)),inT=new Set(prep(d).map(p=>p.account));
+  return t.concat(prepAll(d).filter(p=>!inT.has(p.account)&&!p.gone&&isBanger(p)&&!crowded(p)).sort((a,b)=>(Date.parse(b.first)||0)-(Date.parse(a.first)||0)||b.t-a.t).map(p=>({...p,earlier:true}))).slice(0,5);};
 let favs={};try{favs=JSON.parse(localStorage.getItem("favs")||"{}")||{}}catch(e){favs={}}
 const saveFavs=()=>{try{localStorage.setItem("favs",JSON.stringify(favs))}catch(e){}};
 let tab="top",lastData=null;
@@ -273,9 +278,8 @@ const pic=p=>typeof p.img==="string"&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+
 const sum=a=>CRIT.reduce((t,_,i)=>t+num((a||[])[i]),0);
 // how many other stores sell it: every card says it, in the same words. The number is from one Instagram search, counted up to 20
 function rivals(p){
-  const arc=(lastData&&Array.isArray(lastData.archive)?lastData.archive:[]).find(q=>q&&q.account===p.account)||p;
-  const h=(Array.isArray(arc.history)?arc.history:[]).filter(e=>e&&Number.isFinite(e.rivals)),n=h.length?h[h.length-1].rivals:Number.isFinite(arc.rivals)?arc.rivals:null;
-  const was=h.length>1&&h[h.length-2].rivals!==n?` <small>was ${h[h.length-2].rivals>=20?"20+":h[h.length-2].rivals}</small>`:"";
+  const h=rivHist(p),n=h.length?h[h.length-1]:null,o=h[h.length-2];
+  const was=h.length>1&&o!==n?` <small>was ${o>=20?"20+":o}</small>`:"";
   const t=n===null?"Not counted yet":n>=20?"20+ other stores":n===0?"None found":n===1?"1 other store":n+" other stores";
   return `<div class="rivals${n===null?" none":n>=20?" many":""}"><span>Rivals</span><b>${t}</b>${was}</div>`;
 }
@@ -377,12 +381,12 @@ function render(d){
   const cards=view==="cards";$("list").classList.toggle("plain",!cards);document.querySelector(".nav").classList.toggle("hide",!cards);
   ["list","cards"].forEach(k=>{const el=$("v-"+k);el.classList.toggle("on",k===view);el.setAttribute("aria-pressed",k===view);});
   $("list").innerHTML=show.length?show.map((p,i)=>tab==="new"?ncard(p,i+1,cards):cards?card(p,i+1):row(p,i+1)).join(""):
-    `<div class="empty">${tab==="top"?"No product passes all 6 checks yet. Everything found so far is in All found.":tab==="all"?"Every product a check finds is kept here. The next check adds to it.":tab==="new"?"No new-to-market picks yet. Each day the research looks on AliExpress for products like your winners that nobody sells on Instagram, and keeps only ones that score 7 or more on all five.":"No favourites yet. Tap ☆ on any card to save it here."}</div>`;
+    `<div class="empty">${tab==="top"?"No product passes all 6 checks with fewer than 20 rivals yet. Everything found so far is in All found.":tab==="all"?"Every product a check finds is kept here. The next check adds to it.":tab==="new"?"No new-to-market picks yet. Each day the research looks on AliExpress for products like your winners that nobody sells on Instagram, and keeps only ones that score 7 or more on all five.":"No favourites yet. Tap ☆ on any card to save it here."}</div>`;
   $("list").scrollLeft=0;dots();
   $("foot").textContent=d.headline||"";
 }
 $("list").addEventListener("scroll",()=>dots(),{passive:true});
-$("sum").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;setTab("top");
+$("sum").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;setTab(topList(lastData).some(p=>p.account===b.dataset.go)?"top":"all");
   const c=document.querySelector(`[data-acc="${CSS.escape(b.dataset.go)}"]`);if(c){c.classList.add("flash");c.scrollIntoView({behavior:"smooth",block:"start",inline:"center"});setTimeout(()=>c.classList.remove("flash"),1600);}});
 $("list").addEventListener("keydown",e=>{if(e.key==="ArrowRight")go(1);if(e.key==="ArrowLeft")go(-1);});
 $("prev").addEventListener("click",()=>go(-1));$("next").addEventListener("click",()=>go(1));
@@ -430,7 +434,7 @@ function boom(list){
 }
 function paint(d){
   cur=d;render(d);
-  const bs=prep(d).slice(0,5).filter(isBanger);
+  const bs=prep(d).filter(p=>isBanger(p)&&!crowded(p)).slice(0,5);
   if(bs.length){let seen="";try{seen=localStorage.getItem("seen")||""}catch(e){}
     if(seen!==d.at){boom(bs);try{localStorage.setItem("seen",d.at)}catch(e){}}}
 }
