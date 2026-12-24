@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Product Radar</title>
-<meta name="claude:search" content="A pixel-art product research app that lists the day's top five dropshipping products found on Instagram Reels. Each product card shows its Instagram handle, a total score, and six criteria (wow, real, audience, buyers, new, viral) with a bar and the evidence behind each score. Dark night-purple retro game look with green and pink accents.">
+<meta name="claude:search" content="A pixel-art product research app that lists the top dropshipping products found on Instagram and Facebook Reels, in two sections. Each product card shows its Instagram handle, a total score, and six criteria (wow, real, audience, buyers, new, viral) with a bar and the evidence behind each score. Dark night-purple retro game look with green and pink accents.">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -93,6 +93,9 @@ footer{color:var(--soft);font-size:13px;text-align:center;margin-top:28px}
 .nm-facts b{color:var(--ink)}
 .nm-like{margin:6px 0 4px;padding:8px 10px;border-radius:10px;border:2px solid #7CF08A66;color:var(--green);font-size:15px;font-weight:600}
 .nm-like small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
+.plats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 16px}
+.plats button{padding:14px 4px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--soft);font-family:Silkscreen,monospace;font-size:17px;cursor:pointer}
+.plats button.on{border-color:var(--green);background:var(--green);color:#16132B}
 .views{display:flex;gap:6px;justify-content:flex-end;margin:0 0 12px}
 .views button{padding:8px 14px;border-radius:10px;border:2px solid var(--line);background:none;color:var(--soft);font-weight:700;font-size:15px}
 .views button.on{border-color:var(--green);color:var(--green)}
@@ -167,6 +170,7 @@ header img{width:300px;margin:0}
 header .sum{margin:0}
 header .sub{margin-left:auto}
 #app:not(.hide){display:grid;grid-template-columns:320px minmax(0,1fr);gap:0 28px;align-items:start}
+.plats{grid-column:1/-1;max-width:560px;width:100%}
 #side{position:sticky;top:20px;display:flex;flex-direction:column;gap:12px;max-height:calc(100vh - 40px);overflow-y:auto;scrollbar-width:none}
 #side>*{margin:0;flex:none}
 #updbox{order:-2}#status{order:-1}
@@ -196,6 +200,10 @@ header .sub{margin-left:auto}
 <div id="err" role="alert"></div>
 </form>
 <div id="app" class="hide">
+<div class="plats" role="group" aria-label="Where to look">
+<button id="p-ig" type="button" aria-pressed="true" class="on">Instagram</button>
+<button id="p-fb" type="button" aria-pressed="false">Facebook</button>
+</div>
 <div id="side">
 <details>
 <summary>How each score is worked out</summary>
@@ -207,14 +215,14 @@ header .sub{margin-left:auto}
 <li><b>New</b>: 10 if the first post was 3 weeks ago or less, minus 1 for every 3 days over.</li>
 <li><b>Viral</b>: pages 3 days old or less score on speed, best reel so far: 1M+ is 10, 500k+ 9, 200k+ 8, 100k+ 7. Being new never lowers it. Older pages: % of posting days with a 100k+ reel.</li>
 </ul>
-<b>Rivals</b> isn't a score. It's how many other stores came up selling the same product in an Instagram search, counted up to 20, so the real number can be higher. 20 or more keeps a product out of the Top 5; it stays in All found.<br>
+<b>Rivals</b> isn't a score. It's how many other stores came up selling the same product in a search on the same site (Instagram or Facebook), counted up to 20, so the real number can be higher. 20 or more keeps a product out of the Top 5; it stays in All found.<br>
 Pink marks what stops a product passing: any score under 7, or New under 10.
 </details>
 
 <div id="updbox"><div id="lenbox"><label for="len">How long to search <b id="lenv">30 min</b></label>
 <input type="range" id="len" min="0" max="3" step="1" value="0" aria-valuetext="30 minutes">
 <div class="ticks" aria-hidden="true"><span>30m</span><span>1h</span><span>1½h</span><span>2h</span></div>
-<small>Longer checks more reels, re-checks more products and looks harder for New to market. If Instagram slows it down, it stops early.</small></div>
+<small>Longer checks more reels, re-checks more products and looks harder for New to market. If <span class="pn">Instagram</span> slows it down, it stops early.</small></div>
 <button id="upd" type="button">Update now</button><div id="updmsg" role="status"></div><a id="viasafari" class="hide" target="_blank" rel="noopener">Send it from Safari instead</a></div>
 <div id="status" class="hide" role="status"></div>
 <details id="notif"><summary>Get a notification when new results are in</summary>
@@ -252,8 +260,16 @@ Pink marks what stops a product passing: any score under 7, or New under 10.
 const CRIT=["Wow","Real","Audience","Buyers","New","Viral"];
 const $=id=>document.getElementById(id),C=crypto.subtle;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const okUrl=u=>/^https:\/\/(www\.)?instagram\.com\//.test(u||"")?u:"";
+const okUrl=u=>/^https:\/\/(www\.)?(instagram|facebook)\.com\//.test(u||"")?u:"";
 const okAcc=a=>/^[A-Za-z0-9._]{1,30}$/.test(a||"")?a:"";
+// two sections: Instagram ("ig") and Facebook ("fb"). Facebook products have an account that starts with "fb." and carry
+// the page's own name (handle) and link (page). lastData is always the section on screen; full is everything
+let plat="ig";try{plat=localStorage.getItem("plat")==="fb"?"fb":"ig"}catch(e){}
+let full=null;
+const PN=()=>plat==="fb"?"Facebook":"Instagram",isFb=a=>/^fb\./.test(a||"");
+const vw=d=>plat!=="fb"?d:{at:"",checked:0,headline:"",...(d.fb||{}),items:(d.fb||{}).items||[],archive:(d.fb||{}).archive||[],fresh:d.fresh};
+const nm=p=>esc(isFb(p.account)?p.handle||p.account.slice(3):p.account);
+const home=p=>isFb(p.account)?(/^https:\/\/www\.facebook\.com\/[A-Za-z0-9._?=\/-]+$/.test(p.page||"")?p.page:""):okAcc(p.account)?`https://www.instagram.com/${p.account}/`:"";
 const num=v=>Number.isFinite(v)?Math.max(0,Math.min(10,Math.round(v))):0;
 const prepL=a=>(Array.isArray(a)?a:[]).map(p=>({...p,s:CRIT.map((_,i)=>num((p.scores||[])[i]))}))
   .filter(p=>p.s[1]>=5&&p.s[2]>=5&&p.s[3]>=5).map(p=>({...p,t:p.s.reduce((a,b)=>a+b,0)})).sort((a,b)=>b.t-a.t);
@@ -276,7 +292,7 @@ let tab="top",lastData=null;
 const pic=p=>typeof p.img==="string"&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p.img)?p.img:"";
 // rising or falling: this product's latest scores against the time before (from the record of every check)
 const sum=a=>CRIT.reduce((t,_,i)=>t+num((a||[])[i]),0);
-// how many other stores sell it: every card says it, in the same words. The number is from one Instagram search, counted up to 20
+// how many other stores sell it: every card says it, in the same words. The number is from one search on that site, counted up to 20
 function rivals(p){
   const h=rivHist(p),n=h.length?h[h.length-1]:null,o=h[h.length-2];
   const was=h.length>1&&o!==n?` <small>was ${o>=20?"20+":o}</small>`:"";
@@ -302,21 +318,21 @@ function trend(p){
 const NCRIT=["Wow","Problem","Margin","Demand","Untapped"];
 const okAe=u=>/^https:\/\/(www\.)?aliexpress\.com\/item\/\d{8,20}\.html$/.test(u||"")?u:"";
 const okImg=u=>/^https:\/\/[a-z0-9.-]+\.(alicdn\.com|aliexpress-media\.com)\/[^\s"'<>]+$/.test(u||"")?u:"";
-const prepNew=d=>(Array.isArray(d.fresh)?d.fresh:[]).map(p=>({...p,s:NCRIT.map((_,i)=>num((p.scores||[])[i]))}))
+const prepNew=d=>(Array.isArray(d.fresh)?d.fresh:[]).filter(p=>p&&(p.plat==="fb"?"fb":"ig")===plat).map(p=>({...p,s:NCRIT.map((_,i)=>num((p.scores||[])[i]))}))
   .filter(p=>p.s.every(v=>v>=7)).map(p=>({...p,t:p.s.reduce((a,b)=>a+b,0)})).sort((a,b)=>b.t-a.t);
 function ncard(p,rank,cards){
-  const ae=okAe(p.url),im=okImg(p.img),why=Array.isArray(p.why)?p.why:[],like=okAcc(p.like),rv=Math.max(0,Math.round(+p.rivals||0));
+  const ae=okAe(p.url),im=okImg(p.img),why=Array.isArray(p.why)?p.why:[],like=okAcc(isFb(p.like)?p.like.slice(3):p.like),rv=Math.max(0,Math.round(+p.rivals||0));
   const q=encodeURIComponent(String(p.name||"").slice(0,40));
   return `<article class="${cards?"tcard":"card"}" data-new="${esc(p.id)}">
 <div class="top"><div class="rk"><div class="rank">#${rank}</div></div>
 <div class="who"><span class="handle">${esc(p.name)}</span><div class="name">On AliExpress · found ${esc(day(p.first||p.last))}</div></div>
 <div class="total"><b>${p.t}</b><span>of 50</span></div></div>
 ${im?`<a class="nm-pic"${ae?` href="${esc(ae)}"`:""}><img src="${esc(im)}" alt="Product: ${esc(p.name)}" referrerpolicy="no-referrer" loading="lazy"></a>`:""}
-<div class="nm-facts"><span>Costs <b>${esc(p.price||"?")}</b></span><span>Sell ~<b>${esc(p.sell||"?")}</b></span><span><b>${esc(p.orders||"?")}</b></span>${p.rating?`<span>★ <b>${esc(p.rating)}</b></span>`:""}<span><b>${rv}</b> on Instagram</span></div>
+<div class="nm-facts"><span>Costs <b>${esc(p.price||"?")}</b></span><span>Sell ~<b>${esc(p.sell||"?")}</b></span><span><b>${esc(p.orders||"?")}</b></span>${p.rating?`<span>★ <b>${esc(p.rating)}</b></span>`:""}<span><b>${rv}</b> on ${PN()}</span></div>
 <div class="verdict ok">${esc(p.verdict||"Pick")}</div>
 ${like?`<div class="nm-like">Like @${esc(like)}<small>${esc(p.likeWhy||"")}</small></div>`:""}
 ${NCRIT.map((c,i)=>`<div class="crit${p.s[i]<7?" low":""}"><span class="k">${c}</span><span class="bar"><i style="width:${p.s[i]*10}%"></i></span><span class="d"></span><span class="v">${p.s[i]}</span><span class="why">${esc(why[i]||"")}</span></div>`).join("")}
-<div class="links">${ae?`<a class="reel" href="${esc(ae)}">Open on AliExpress</a>`:""}<a class="page" href="https://www.instagram.com/explore/search/keyword/?q=${q}">Check Instagram</a></div>
+<div class="links">${ae?`<a class="reel" href="${esc(ae)}">Open on AliExpress</a>`:""}<a class="page" href="${plat==="fb"?"https://www.facebook.com/search/videos/?q=":"https://www.instagram.com/explore/search/keyword/?q="}${q}">Check ${PN()}</a></div>
 </article>`;
 }
 // Re-check button: asks the Mac to look at this one product again (kept on the phone until its re-check is in)
@@ -332,12 +348,12 @@ function card(p,rank){
   const low=Math.min(...p.s),acc=okAcc(p.account),reel=okUrl(p.url),why=Array.isArray(p.why)?p.why:[],on=!!favs[p.account],b=isBanger(p),tr=trend(p);
   return `<article class="tcard${b?" banger":""}" data-acc="${esc(p.account)}">
 <div class="tc-head"><span class="tc-rank">#${rank}</span><span class="tc-total">${p.t}<small>/60</small></span>
-<button class="fav${on?" on":""}" type="button" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} favourites: ${esc(p.account)}">${on?"★":"☆"}</button></div>
-${pic(p)?`<a class="tc-pic"${reel?` href="${esc(reel)}"`:""}><img src="${pic(p)}" alt="Product: ${esc(p.name)}"></a>`:""}<div class="tc-art">${pic(p)?"":`<img src="icon.png" alt="">`}<div>${acc?`<a class="tc-handle" href="https://www.instagram.com/${acc}/">@${esc(acc)}</a>`:`<span class="tc-handle">${esc(p.account)}</span>`}
+<button class="fav${on?" on":""}" type="button" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} favourites: ${nm(p)}">${on?"★":"☆"}</button></div>
+${pic(p)?`<a class="tc-pic"${reel?` href="${esc(reel)}"`:""}><img src="${pic(p)}" alt="Product: ${esc(p.name)}"></a>`:""}<div class="tc-art">${pic(p)?"":`<img src="icon.png" alt="">`}<div>${home(p)?`<a class="tc-handle" href="${esc(home(p))}">@${nm(p)}</a>`:`<span class="tc-handle">${nm(p)}</span>`}
 <div class="tc-name">${esc(p.name)}</div>${b?`<div class="badge">★ BANGER</div>`:""}</div></div>
 ${p.earlier?`<div class="early">Earlier find · ${found(p)}</div>`:""}${p.verdict?`<div class="tc-verdict${b?" ok":""}">${verdict(p)}</div>`:""}${rivals(p)}${tr.html}${rckBtn(p)}
 ${CRIT.map((c,i)=>`<div class="st${p.s[i]<(i===4?10:7)?" low":""}"><div class="st-top"><span class="st-k">${c}</span><span class="pips">${Array.from({length:10},(_,k)=>`<i${k<p.s[i]?' class="f"':""}></i>`).join("")}</span><span class="${tr.d[i]>0?"st-d up":tr.d[i]<0?"st-d dn":"st-d"}">${tr.d[i]?(tr.d[i]>0?"▲":"▼")+Math.abs(tr.d[i]):""}</span><span class="st-v">${p.s[i]}</span></div><div class="st-why">${esc(why[i]||"")}</div></div>`).join("")}
-<div class="links">${reel?`<a class="reel" href="${esc(reel)}">Watch the reel</a>`:""}${acc?`<a class="page" href="https://www.instagram.com/${acc}/">Instagram page</a>`:""}</div>
+<div class="links">${reel?`<a class="reel" href="${esc(reel)}">Watch the reel</a>`:""}${home(p)?`<a class="page" href="${esc(home(p))}">${PN()} page</a>`:""}</div>
 ${tab==="all"&&p.first?`<div class="tc-when">${found(p)}</div>`:p.when&&!p.earlier?`<div class="tc-when">Scores from ${esc(new Date(p.when).toLocaleDateString(undefined,{day:"numeric",month:"short"}))}</div>`:""}
 </article>`;
 }
@@ -345,15 +361,15 @@ const found=p=>esc(`Found ${day(p.first)}${p.last&&p.last!==p.first?` · scores 
 function row(p,rank){
   const low=Math.min(...p.s),acc=okAcc(p.account),reel=okUrl(p.url),why=Array.isArray(p.why)?p.why:[],on=!!favs[p.account],b=isBanger(p),tr=trend(p);
   return `<article class="card${b?" banger":""}" data-acc="${esc(p.account)}">
-<button class="fav${on?" on":""}" type="button" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} favourites: ${esc(p.account)}">${on?"★":"☆"}</button>
+<button class="fav${on?" on":""}" type="button" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} favourites: ${nm(p)}">${on?"★":"☆"}</button>
 <div class="top"><div class="rk"><div class="rank">#${rank}</div>${pic(p)?`<img class="thumb" src="${pic(p)}" alt="Product: ${esc(p.name)}">`:""}</div>
-<div class="who">${acc?`<a class="handle" href="https://www.instagram.com/${acc}/">@${esc(acc)}</a>`:`<span class="handle">${esc(p.account)}</span>`}
+<div class="who">${home(p)?`<a class="handle" href="${esc(home(p))}">@${nm(p)}</a>`:`<span class="handle">${nm(p)}</span>`}
 <div class="name">${esc(p.name)}</div></div>
 <div class="total"><b>${p.t}</b><span>of 60</span></div></div>
 ${b?`<div class="badge">★ BANGER</div>`:""}
 ${p.earlier?`<div class="early">Earlier find · ${found(p)}</div>`:""}${p.verdict?`<div class="verdict${b?" ok":""}">${verdict(p)}</div>`:""}${rivals(p)}${tr.html}${rckBtn(p)}
 ${CRIT.map((c,i)=>`<div class="crit${p.s[i]<(i===4?10:7)?" low":""}"><span class="k">${c}</span><span class="bar"><i style="width:${p.s[i]*10}%"></i></span><span class="${tr.d[i]>0?"d up":tr.d[i]<0?"d dn":"d"}">${tr.d[i]?(tr.d[i]>0?"▲":"▼")+Math.abs(tr.d[i]):""}</span><span class="v">${p.s[i]}</span><span class="why">${esc(why[i]||"")}</span></div>`).join("")}
-<div class="links">${reel?`<a class="reel" href="${esc(reel)}">Watch the reel</a>`:""}${acc?`<a class="page" href="https://www.instagram.com/${acc}/">Instagram page</a>`:""}</div>
+<div class="links">${reel?`<a class="reel" href="${esc(reel)}">Watch the reel</a>`:""}${home(p)?`<a class="page" href="${esc(home(p))}">${PN()} page</a>`:""}</div>
 ${tab==="all"&&p.first?`<div class="tc-when">${found(p)}</div>`:""}${p.when&&tab==="fav"?`<div class="tc-when">Scores from ${esc(new Date(p.when).toLocaleDateString(undefined,{day:"numeric",month:"short"}))}</div>`:""}
 </article>`;
 }
@@ -364,16 +380,16 @@ function dots(){const deck=$("list"),n=deck.children.length,w=deck.children[0]?d
   const i=Math.round(deck.scrollLeft/w);$("dots").innerHTML=Array.from({length:n},(_,k)=>`<i class="${k===i?"on":""}"></i>`).join("");}
 function go(step){const deck=$("list"),w=deck.children[0]?deck.children[0].getBoundingClientRect().width+14:0;deck.scrollBy({left:step*w,behavior:"smooth"});}
 function render(d){
-  if(d)lastData=d;d=lastData;if(!d)return;
+  if(d)full=d;if(!full)return;d=lastData=vw(full);
   const items=prep(d),when=d.at?new Date(d.at):null;
   // keep saved favourites' scores fresh whenever they show up in new results
   const all=prepAll(d);
   all.forEach(p=>{if(favs[p.account]&&Date.parse(p.last)>=Date.parse(favs[p.account].when||0))favs[p.account]={...p,when:p.last};});
   items.forEach(p=>{if(favs[p.account])favs[p.account]={...p,when:d.at};});saveFavs();
   const won=items.filter(isBanger);
-  $("sum").innerHTML=won.length?`<button type="button" data-go="${esc(won[0].account)}">${won.length} passed all 6: @${esc(won[0].account)}${won.length>1?" +"+(won.length-1)+" more":""}</button> · ${Math.max(0,Math.round(+d.checked||0))} checked`:`0 passed all 6 · ${Math.max(0,Math.round(+d.checked||0))} accounts checked`;
+  $("sum").innerHTML=won.length?`<button type="button" data-go="${esc(won[0].account)}">${won.length} passed all 6: @${nm(won[0])}${won.length>1?" +"+(won.length-1)+" more":""}</button> · ${Math.max(0,Math.round(+d.checked||0))} checked`:`0 passed all 6 · ${Math.max(0,Math.round(+d.checked||0))} accounts checked`;
   $("sub").textContent=when?"Research from "+when.toLocaleString(undefined,{weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"";
-  const fl=Object.values(favs).map(p=>({...p,s:CRIT.map((_,i)=>num((p.s||p.scores||[])[i]))})).map(p=>({...p,t:p.s.reduce((a,b)=>a+b,0)})).sort((a,b)=>b.t-a.t);
+  const fl=Object.values(favs).filter(p=>isFb(p.account)===(plat==="fb")).map(p=>({...p,s:CRIT.map((_,i)=>num((p.s||p.scores||[])[i]))})).map(p=>({...p,t:p.s.reduce((a,b)=>a+b,0)})).sort((a,b)=>b.t-a.t);
   $("favn").textContent=fl.length?`(${fl.length})`:"";
   $("alln").textContent=all.length?`(${all.length})`:"";
   const nw=prepNew(d);$("newn").textContent=nw.length?`(${nw.length})`:"";
@@ -381,7 +397,7 @@ function render(d){
   const cards=view==="cards";$("list").classList.toggle("plain",!cards);document.querySelector(".nav").classList.toggle("hide",!cards);
   ["list","cards"].forEach(k=>{const el=$("v-"+k);el.classList.toggle("on",k===view);el.setAttribute("aria-pressed",k===view);});
   $("list").innerHTML=show.length?show.map((p,i)=>tab==="new"?ncard(p,i+1,cards):cards?card(p,i+1):row(p,i+1)).join(""):
-    `<div class="empty">${tab==="top"?"No product passes all 6 checks with fewer than 20 rivals yet. Everything found so far is in All found.":tab==="all"?"Every product a check finds is kept here. The next check adds to it.":tab==="new"?"No new-to-market picks yet. Each day the research looks on AliExpress for products like your winners that nobody sells on Instagram, and keeps only ones that score 7 or more on all five.":"No favourites yet. Tap ☆ on any card to save it here."}</div>`;
+    `<div class="empty">${tab==="top"?plat==="fb"&&!all.length?"No Facebook research yet. Press Update Facebook now to start one.":"No product passes all 6 checks with fewer than 20 rivals yet. Everything found so far is in All found.":tab==="all"?"Every product a check finds is kept here. The next check adds to it.":tab==="new"?"No new-to-market picks for "+PN()+" yet. Each full run looks on AliExpress for products like your winners that nobody sells on "+PN()+", and keeps only ones that score 7 or more on all five.":"No favourites yet. Tap ☆ on any card to save it here."}</div>`;
   $("list").scrollLeft=0;dots();
   $("foot").textContent=d.headline||"";
 }
@@ -425,7 +441,7 @@ function stars(){
 function boom(list){
   const el=document.createElement("div");el.id="boom";el.setAttribute("role","dialog");el.setAttribute("aria-label","Banger found");
   const p=list[0];
-  el.innerHTML=`<h3>${list.length>1?list.length+" BANGERS<br>FOUND!":"BANGER<br>FOUND!"}</h3><p>@${esc(p.account)} · ${p.t}/60</p><small>${esc(p.name)} passed all 6 checks</small><button type="button">See the card</button>`;
+  el.innerHTML=`<h3>${list.length>1?list.length+" BANGERS<br>FOUND!":"BANGER<br>FOUND!"}</h3><p>@${nm(p)} · ${p.t}/60</p><small>${esc(p.name)} passed all 6 checks</small><button type="button">See the card</button>`;
   document.body.appendChild(el);
   const close=()=>{el.remove();setTab("top");const c=document.querySelector(`[data-acc="${CSS.escape(p.account)}"]`);
     if(c){c.scrollIntoView({behavior:"smooth",block:"start",inline:"center"});}};
@@ -433,11 +449,22 @@ function boom(list){
   stars();setTimeout(stars,900);setTimeout(stars,1800);
 }
 function paint(d){
-  cur=d;render(d);
-  const bs=prep(d).filter(p=>isBanger(p)&&!crowded(p)).slice(0,5);
-  if(bs.length){let seen="";try{seen=localStorage.getItem("seen")||""}catch(e){}
-    if(seen!==d.at){boom(bs);try{localStorage.setItem("seen",d.at)}catch(e){}}}
+  cur=d;render(d);cheer();
 }
+// the banger pop-up, once per check and per section
+function cheer(){
+  const d=lastData,k=plat==="fb"?"seen-fb":"seen";if(!d||!d.at)return;
+  const bs=prep(d).filter(p=>isBanger(p)&&!crowded(p)).slice(0,5);
+  if(bs.length){let seen="";try{seen=localStorage.getItem(k)||""}catch(e){}
+    if(seen!==d.at){boom(bs);try{localStorage.setItem(k,d.at)}catch(e){}}}
+}
+function setPlat(p){
+  plat=p;try{localStorage.setItem("plat",p)}catch(e){}
+  ["ig","fb"].forEach(k=>{$("p-"+k).classList.toggle("on",k===p);$("p-"+k).setAttribute("aria-pressed",k===p);});
+  document.querySelectorAll(".pn").forEach(e=>e.textContent=PN());$("upd").textContent="Update "+PN()+" now";
+  $("viasafari").classList.add("hide");$("updmsg").textContent="";
+}
+["ig","fb"].forEach(k=>$("p-"+k).addEventListener("click",()=>{if(k===plat)return;setPlat(k);render();if(cur){idle();poll();cheer();}}));
 function setStatus(txt,cls){const el=$("status");el.textContent=txt;el.className=txt?cls||"":"hide";}
 const stamp=d=>{const t=Date.parse((d&&(d.upd||d.at))||"");return Number.isFinite(t)?t:0;};
 async function reload(){box=null;const d=await open(pass);return d;}
@@ -447,11 +474,12 @@ async function fresh(){
 }
 // when Update now was pressed (ms), kept on the phone for 2 hours so closing the app doesn't lose it
 let asked=0;try{asked=+localStorage.getItem("asked")||0;if(Date.now()-asked>72e5)asked=0}catch(e){}
-const setAsked=t=>{asked=t;try{t?localStorage.setItem("asked",String(t)):localStorage.removeItem("asked")}catch(e){}};
+let askedFb=false;try{askedFb=localStorage.getItem("askedfb")==="1"}catch(e){}
+const setAsked=t=>{asked=t;askedFb=!!t&&plat==="fb";try{t?localStorage.setItem("asked",String(t)):localStorage.removeItem("asked");askedFb?localStorage.setItem("askedfb","1"):localStorage.removeItem("askedfb")}catch(e){}};
 // Instagram refused the last run: no research until this time (ms), sent with the data
 const resting=()=>cur&&cur.rest>Date.now()?(new Date(cur.rest).toDateString()===new Date().toDateString()?"":"tomorrow at ")+hm(cur.rest):"";
-const idle=()=>{const r=resting();setStatus(asked?waitMsg():r?"Resting until "+r+" so Instagram doesn't block the research. If you press Update now, it starts then.":"",asked?"busy":"");};
-const waitMsg=()=>resting()?"Request received. Instagram needs a rest, so the research starts "+(resting().startsWith("tom")?"":"at ")+resting()+".":Date.now()-asked<6*60e3?"Request received. Your Mac starts the research within 5 minutes.":
+const idle=()=>{const r=plat==="fb"?"":resting();setStatus(asked?waitMsg():r?"Resting until "+r+" so Instagram doesn't block the research. If you press Update now, it starts then.":"",asked?"busy":"");};
+const waitMsg=()=>!askedFb&&resting()?"Request received. Instagram needs a rest, so the research starts "+(resting().startsWith("tom")?"":"at ")+resting()+".":Date.now()-asked<6*60e3?"Request received. Your Mac starts the research within 5 minutes.":
   "Your Mac hasn't picked up the request yet. It starts when the Mac is on and awake with the Claude app open.";
 async function poll(){
   if(!news||document.hidden)return;
@@ -463,11 +491,11 @@ async function poll(){
     if(!m||m.time*1000<=Math.max(at,asked-60e3)){idle();return;}
     const tags=m.tags||[];
     if(tags.includes("mag")){const t=String(m.message||"");const rc=/^Re-checking/.test(t),l=(t.match(/about ([0-9.]+ (?:to [0-9]+ )?(?:minutes|hours?))/)||[])[1]||"an hour";
-      setStatus((rc?"Re-checking now… started ":"Researching now… started ")+hm(m.time*1000)+". "+(rc?"Results":"New results")+" in about "+l+".","busy");return;}
+      setStatus((rc?"Re-checking now… started ":(/Facebook/.test(t)?"Researching Facebook now… started ":"Researching now… started "))+hm(m.time*1000)+". "+(rc?"Results":"New results")+" in about "+l+".","busy");return;}
     if(tags.includes("warning")){setAsked(0);setStatus("The last research didn't finish. Press Update now to try again.");return;}
     if(tags.includes("white_check_mark")||tags.includes("star2")){
       const d=await reload();
-      if(stamp(d)>at){setAsked(0);paint(d);const nb=(m.title||"").match(/(\d+) banger/);
+      if(stamp(d)>at){setAsked(0);const f=/Facebook/.test(m.title||"")?"fb":"ig";if(f!==plat)setPlat(f);paint(d);const nb=(m.title||"").match(/(\d+) banger/);
         if(/re-check done/.test(m.title||""))setStatus("Re-check done at "+hm(m.time*1000)+": see if they're rising or falling below.","good");else setStatus(nb?"Done at "+hm(m.time*1000)+": "+nb[1]+(nb[1]==="1"?" banger":" bangers")+" found!":"Done at "+hm(m.time*1000)+": new results below.","good");}
       else idle();
     }
@@ -481,7 +509,8 @@ const LENS=[30,60,90,120],LENT=["30 min","1 hour","1½ hours","2 hours"];
 let lenI=0;try{lenI=Math.max(0,Math.min(3,+localStorage.getItem("len")||0))}catch(e){}
 function setLen(i){lenI=i;$("len").value=i;$("lenv").textContent=LENT[i];$("len").setAttribute("aria-valuetext",LENT[i].replace("min","minutes"));try{localStorage.setItem("len",String(i))}catch(e){}}
 setLen(lenI);$("len").addEventListener("input",e=>setLen(+e.target.value));
-async function sendPing(body="update "+LENS[lenI]){
+const updBody=()=>"update "+LENS[lenI]+(plat==="fb"?" fb":"");
+async function sendPing(body=updBody()){
   for(const R of RELAYS){try{const r=await fetch(R+encodeURIComponent(ping),{method:"POST",body,signal:tmo(12000)});if(r.ok)return true;}catch(e){}}
   return false;
 }
@@ -502,7 +531,7 @@ $("upd").addEventListener("click",async()=>{
   else{
     $("updmsg").textContent=ok===null?"Couldn't send: this device can't reach the service that passes the request to your Mac. A content blocker, VPN, Private Relay or this Wi-Fi may be blocking it. Try the button below, or switch between Wi-Fi and mobile data.":
       "Couldn't send: the request didn't arrive. Try the button below.";
-    const v=$("viasafari");v.href=RELAYS[0]+encodeURIComponent(ping)+"/publish?message=update%20"+LENS[lenI];v.classList.remove("hide");
+    const v=$("viasafari");v.href=RELAYS[0]+encodeURIComponent(ping)+"/publish?message="+encodeURIComponent(updBody());v.classList.remove("hide");
   }
   $("upd").disabled=false;
 });
@@ -523,7 +552,7 @@ $("copy").addEventListener("click",async()=>{
 function show(d){
   const ok=v=>typeof v==="string"&&/^pr-[0-9a-f]{32}$/.test(v)?v:"";
   ping=ok(d.ping);news=ok(d.news);
-  $("lock").classList.add("hide");$("app").classList.remove("hide");paint(d);
+  $("lock").classList.add("hide");$("app").classList.remove("hide");setPlat(plat);paint(d);
   if(!news)$("notif").classList.add("hide");
   poll();setInterval(poll,20000);document.addEventListener("visibilitychange",()=>{if(!document.hidden){poll();fresh();}});
 }
